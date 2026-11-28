@@ -144,3 +144,78 @@ export async function sendCampaign(brandId: string, slug: string, campaignId: st
   await db.from('campaigns').update({ status: 'sent', sent_at: new Date().toISOString(), recipient_count: sent }).eq('id', campaignId);
   revalidatePath(`/b/${slug}`);
 }
+
+// ── Contacts: CSV import / delete ────────────────────────────────────
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+export async function importContacts(brandId: string, slug: string, form: FormData) {
+  await requireMember(brandId);
+  const { parseCsv } = await import('@/lib/csv');
+  if (form.get('consent') !== 'on') redirect(`/b/${slug}/contacts?import=consent`);
+  const file = form.get('file');
+  if (!(file instanceof File) || file.size === 0) redirect(`/b/${slug}/contacts?import=nofile`);
+  if (file.size > 5_000_000) redirect(`/b/${slug}/contacts?import=toobig`);
+
+  const rows = parseCsv(await file.text());
+  if (rows.length < 2) redirect(`/b/${slug}/contacts?import=empty`);
+  const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
+  const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
+  const iEmail = col('email', 'email_address', 'e_mail');
+  if (iEmail < 0) redirect(`/b/${slug}/contacts?import=noemail`);
+  const iFirst = col('first_name', 'firstname', 'first'), iLast = col('last_name', 'lastname', 'last');
+
+  const seen = new Set<string>();
+  const valid: { brand_id: string; email: string; first_name: string | null; last_name: string | null; source: string }[] = [];
+  let invalid = 0;
+  for (const r of rows.slice(1)) {
+    const email = (r[iEmail] ?? '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) { invalid++; continue; }
+    if (seen.has(email)) continue;
+    seen.add(email);
+    valid.push({
+      brand_id: brandId, email, source: 'import',
+      first_name: iFirst >= 0 ? (r[iFirst] ?? '').trim() || null : null,
+      last_name: iLast >= 0 ? (r[iLast] ?? '').trim() || null : null,
+    });
+  }
+
+  const db = admin();
+  // ignoreDuplicates: an existing contact (possibly unsubscribed) is never overwritten or re-subscribed.
+  for (let i = 0; i < valid.length; i += 500) {
+    await db.from('contacts').upsert(valid.slice(i, i + 500), { onConflict: 'brand_id,email', ignoreDuplicates: true });
+  }
+
+  const listName = String(form.get('list_name') ?? '').trim();
+  if (listName) {
+    const { data: list } = await db.from('lists')
+      .upsert({ brand_id: brandId, name: listName }, { onConflict: 'brand_id,name' }).select('id').single();
+    if (list) {
+      const emails = valid.map((v) => v.email);
+      for (let i = 0; i < emails.length; i += 500) {
+        const { data: found } = await db.from('contacts').select('id').eq('brand_id', brandId).in('email', emails.slice(i, i + 500));
+        if (found?.length) await db.from('list_contacts').upsert(
+          found.map((c) => ({ list_id: list.id, contact_id: c.id })), { onConflict: 'list_id,contact_id', ignoreDuplicates: true });
+      }
+    }
+  }
+  revalidatePath(`/b/${slug}/contacts`);
+  redirect(`/b/${slug}/contacts?import=ok&n=${valid.length}&bad=${invalid}`);
+}
+
+export async function deleteContact(brandId: string, slug: string, contactId: string) {
+  await requireMember(brandId);
+  await admin().from('contacts').delete().eq('id', contactId).eq('brand_id', brandId);
+  revalidatePath(`/b/${slug}/contacts`);
+}
+
+export async function updateBrand(brandId: string, slug: string, form: FormData) {
+  await requireMember(brandId);
+  const v = (k: string) => String(form.get(k) ?? '').trim();
+  const fromEmail = v('from_email').toLowerCase();
+  if (!v('from_name') || !EMAIL_RE.test(fromEmail)) return;
+  await admin().from('brands').update({
+    from_name: v('from_name'), from_email: fromEmail, sending_domain: fromEmail.split('@')[1],
+    reply_to: v('reply_to') || null, physical_address: v('physical_address') || null,
+  }).eq('id', brandId);
+  revalidatePath(`/b/${slug}`, 'layout');
+}

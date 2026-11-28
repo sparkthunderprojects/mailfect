@@ -1,107 +1,61 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
-import { addContact, createCampaign, createList, saveAutomation, saveTemplate, sendCampaign } from '@/app/actions';
-import { ApiKeyForm } from './api-key-form';
 
-export default async function BrandPage({ params }: { params: { slug: string } }) {
+export default async function Dashboard({ params }: { params: { slug: string } }) {
   const db = sessionClient();
-  const { data: brand } = await db.from('brands').select('*').eq('slug', params.slug).maybeSingle();
+  const { data: brand } = await db.from('brands').select('id, name, from_name, from_email').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
+  const b = brand.id;
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const count = async (q: any) => (await q).count ?? 0;
 
-  const [contacts, lists, templates, campaigns, automations, messages, keys] = await Promise.all([
-    db.from('contacts').select('email, first_name, status, source, created_at').eq('brand_id', brand.id).order('created_at', { ascending: false }).limit(25),
-    db.from('lists').select('id, name').eq('brand_id', brand.id),
-    db.from('templates').select('id, name, subject, kind').eq('brand_id', brand.id),
-    db.from('campaigns').select('id, name, status, recipient_count, subject').eq('brand_id', brand.id).order('created_at', { ascending: false }),
-    db.from('automations').select('name, trigger_event, enabled, templates(name)').eq('brand_id', brand.id),
-    db.from('messages').select('to_email, subject, kind, status, error, created_at').eq('brand_id', brand.id).order('created_at', { ascending: false }).limit(25),
-    db.from('brand_api_keys').select('label, key_prefix, revoked_at').eq('brand_id', brand.id),
+  const [subscribed, total, unsub, sent30, delivered30, bounced30, complained30, failed30, campaigns, recent] = await Promise.all([
+    count(db.from('contacts').select('id', { count: 'exact', head: true }).eq('brand_id', b).eq('status', 'subscribed')),
+    count(db.from('contacts').select('id', { count: 'exact', head: true }).eq('brand_id', b)),
+    count(db.from('contacts').select('id', { count: 'exact', head: true }).eq('brand_id', b).eq('status', 'unsubscribed')),
+    count(db.from('messages').select('id', { count: 'exact', head: true }).eq('brand_id', b).gte('created_at', since)),
+    count(db.from('messages').select('id', { count: 'exact', head: true }).eq('brand_id', b).gte('created_at', since).eq('status', 'delivered')),
+    count(db.from('messages').select('id', { count: 'exact', head: true }).eq('brand_id', b).gte('created_at', since).eq('status', 'bounced')),
+    count(db.from('messages').select('id', { count: 'exact', head: true }).eq('brand_id', b).gte('created_at', since).eq('status', 'complained')),
+    count(db.from('messages').select('id', { count: 'exact', head: true }).eq('brand_id', b).gte('created_at', since).eq('status', 'failed')),
+    db.from('campaigns').select('id, name, status, recipient_count, sent_at').eq('brand_id', b).order('created_at', { ascending: false }).limit(5),
+    db.from('messages').select('to_email, subject, kind, status, error, created_at').eq('brand_id', b).order('created_at', { ascending: false }).limit(10),
   ]);
+  const pct = (n: number) => (sent30 ? `${((n / sent30) * 100).toFixed(1)}%` : '—');
 
-  const b = brand.id, s = brand.slug;
   return (
-    <main>
-      <Link href="/" className="muted">← All brands</Link>
+    <>
       <h1>{brand.name}</h1>
-      <p className="muted">Sending as {brand.from_name} &lt;{brand.from_email}&gt;</p>
+      <p className="muted">Last 30 days</p>
+      <div className="stats">
+        <div className="stat"><span className="muted">Subscribers</span><b>{subscribed}</b></div>
+        <div className="stat"><span className="muted">Total contacts</span><b>{total}</b></div>
+        <div className="stat"><span className="muted">Unsubscribed</span><b>{unsub}</b></div>
+        <div className="stat"><span className="muted">Emails sent</span><b>{sent30}</b></div>
+        <div className="stat"><span className="muted">Delivered</span><b>{pct(delivered30)}</b></div>
+        <div className="stat"><span className="muted">Bounced</span><b>{pct(bounced30)}</b></div>
+        <div className="stat"><span className="muted">Spam complaints</span><b>{pct(complained30)}</b></div>
+        <div className="stat"><span className="muted">Failed</span><b>{failed30}</b></div>
+      </div>
+
+      <h2>Recent campaigns</h2>
+      <div className="card">
+        {(campaigns.data ?? []).map((c) => (
+          <div key={c.id} className="row" style={{ padding: '6px 0' }}>
+            <strong>{c.name}</strong><span className="pill">{c.status} · {c.recipient_count}</span>
+          </div>
+        ))}
+        {!campaigns.data?.length && <p className="muted">No campaigns yet.</p>}
+      </div>
 
       <h2>Recent messages</h2>
       <div className="card"><table>
         <thead><tr><th>To</th><th>Subject</th><th>Type</th><th>Status</th></tr></thead>
-        <tbody>{(messages.data ?? []).map((m, i) => (
+        <tbody>{(recent.data ?? []).map((m, i) => (
           <tr key={i}><td>{m.to_email}</td><td>{m.subject}</td><td>{m.kind}</td>
             <td><span className="pill">{m.status}</span>{m.error && <span className="err"> {m.error}</span>}</td></tr>
         ))}</tbody>
-      </table>{!messages.data?.length && <p className="muted">Nothing sent yet.</p>}</div>
-
-      <h2>Templates</h2>
-      {(templates.data ?? []).map((t) => (
-        <div key={t.id} className="card row"><strong>{t.name}</strong><span className="muted">{t.kind} · {t.subject}</span></div>
-      ))}
-      <form action={saveTemplate.bind(null, b, s)} className="card stack">
-        <input name="name" placeholder="Template name (e.g. Welcome)" required />
-        <input name="subject" placeholder="Subject (merge tags ok: Welcome to {{brand}}, {{first_name}})" required />
-        <select name="kind"><option value="transactional">Transactional (welcome, receipts)</option><option value="marketing">Marketing (newsletters)</option></select>
-        <textarea name="html" placeholder="HTML body. Merge tags: {{first_name}} {{email}} {{brand}}" required />
-        <button>Save template</button>
-      </form>
-
-      <h2>Automations</h2>
-      {(automations.data ?? []).map((a, i) => (
-        <div key={i} className="card row"><strong>{a.name}</strong>
-          <span className="muted">on <code>{a.trigger_event}</code> → {(Array.isArray(a.templates) ? a.templates[0] : a.templates)?.name}</span></div>
-      ))}
-      <form action={saveAutomation.bind(null, b, s)} className="card stack">
-        <input name="name" placeholder="Name (e.g. Welcome email)" required />
-        <input name="trigger_event" placeholder="Event name (e.g. user.signed_up)" required />
-        <select name="template_id" required>{(templates.data ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-        <button>Save automation</button>
-      </form>
-
-      <h2>Contacts</h2>
-      <div className="card"><table>
-        <thead><tr><th>Email</th><th>Name</th><th>Status</th><th>Source</th></tr></thead>
-        <tbody>{(contacts.data ?? []).map((c, i) => (
-          <tr key={i}><td>{c.email}</td><td>{c.first_name}</td><td><span className="pill">{c.status}</span></td><td>{c.source}</td></tr>
-        ))}</tbody>
-      </table></div>
-      <form action={addContact.bind(null, b, s)} className="card stack">
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="first_name" placeholder="First name" />
-        <button>Add contact</button>
-      </form>
-
-      <h2>Lists</h2>
-      <p className="muted">{(lists.data ?? []).map((l) => l.name).join(', ') || 'No lists yet.'}</p>
-      <form action={createList.bind(null, b, s)} className="card stack">
-        <input name="name" placeholder="List name (e.g. Newsletter)" required /><button>Create list</button>
-      </form>
-
-      <h2>Campaigns</h2>
-      {(campaigns.data ?? []).map((c) => (
-        <div key={c.id} className="card row">
-          <div><strong>{c.name}</strong><div className="muted">{c.subject}</div></div>
-          {c.status === 'draft'
-            ? <form action={sendCampaign.bind(null, b, s, c.id)}><button>Send now</button></form>
-            : <span className="pill">{c.status} · {c.recipient_count}</span>}
-        </div>
-      ))}
-      <form action={createCampaign.bind(null, b, s)} className="card stack">
-        <input name="name" placeholder="Campaign name" required />
-        <select name="list_id"><option value="">All subscribed contacts</option>
-          {(lists.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-        <input name="subject" placeholder="Subject" required />
-        <textarea name="html" placeholder="HTML body" required />
-        <button>Save draft</button>
-      </form>
-
-      <h2>API keys</h2>
-      <p className="muted">Other apps use these to send events: <code>POST /api/v1/events</code></p>
-      {(keys.data ?? []).map((k, i) => (
-        <div key={i} className="card row"><strong>{k.label}</strong><code>{k.key_prefix}…</code></div>
-      ))}
-      <div className="card"><ApiKeyForm brandId={b} /></div>
-    </main>
+      </table>{!recent.data?.length && <p className="muted">Nothing sent yet.</p>}</div>
+    </>
   );
 }
