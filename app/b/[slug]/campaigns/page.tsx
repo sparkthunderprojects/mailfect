@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { createCampaign, sendCampaign } from '@/app/actions';
+import { SubmitButton } from '../submit-button';
 
 export default async function Campaigns({ params }: { params: { slug: string } }) {
   const db = sessionClient();
@@ -18,7 +19,7 @@ export default async function Campaigns({ params }: { params: { slug: string } }
         <div key={c.id} className="card row">
           <div><Link href={`/b/${params.slug}/campaigns/${c.id}`}><strong>{c.name}</strong></Link><div className="muted">{c.subject}</div></div>
           {c.status === 'draft'
-            ? <form action={sendCampaign.bind(null, brand.id, params.slug, c.id)}><button>Send now</button></form>
+            ? <form action={sendCampaign.bind(null, brand.id, params.slug, c.id)}><SubmitButton pending="Sending…">Send now</SubmitButton></form>
             : <Link href={`/b/${params.slug}/campaigns/${c.id}`}><span className="pill">{c.status} · {c.recipient_count} · view report</span></Link>}
         </div>
       ))}

@@ -218,4 +218,5 @@ export async function updateBrand(brandId: string, slug: string, form: FormData)
     reply_to: v('reply_to') || null, physical_address: v('physical_address') || null,
   }).eq('id', brandId);
   revalidatePath(`/b/${slug}`, 'layout');
+  redirect(`/b/${slug}/settings?saved=1`);
 }
