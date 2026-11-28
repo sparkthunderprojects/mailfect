@@ -9,7 +9,7 @@ async function login(form: FormData) {
     password: String(form.get('password') ?? ''),
   });
   if (error) redirect('/login?error=1');
-  redirect('/');
+  redirect('/brands');
 }
 
 export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {

@@ -21,12 +21,12 @@ function Sidebar({ brand, collapsed, onNavigate }: { brand: { name: string; slug
   const path = usePathname();
   return (
     <div className="flex h-full flex-col gap-1 p-3">
-      <Link href="/" onClick={onNavigate} className={cn('mb-2 flex items-center gap-2.5 px-2 py-2 !text-ink-1', collapsed && 'justify-center px-0')}>
+      <Link href="/brands" onClick={onNavigate} className={cn('mb-2 flex items-center gap-2.5 px-2 py-2 !text-ink-1', collapsed && 'justify-center px-0')}>
         <span className="v-brand-gradient grid h-8 w-8 shrink-0 place-items-center rounded-md text-[14px] font-bold text-white">M</span>
         {!collapsed && <span className="text-[16px] font-semibold tracking-[-0.02em]">Mailfect</span>}
       </Link>
       {!collapsed && (
-        <Link href="/" onClick={onNavigate} className="v-card mb-3 flex items-center gap-2.5 p-2.5 !text-ink-1 hover:!border-line-strong">
+        <Link href="/brands" onClick={onNavigate} className="v-card mb-3 flex items-center gap-2.5 p-2.5 !text-ink-1 hover:!border-line-strong">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-brand-soft text-[13px] font-semibold text-brand">{brand.name.slice(0, 1).toUpperCase()}</span>
           <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{brand.name}</span><span className="block truncate text-[11px] text-ink-3">{brand.from_email}</span></span>
           <ArrowLeftRight size={14} className="text-ink-3" />
@@ -108,7 +108,7 @@ export function Shell({ brand, email, signOut, children }: { brand: { name: stri
                     <div className="px-2.5 py-2"><div className="text-[11px] text-ink-3">Signed in as</div><div className="truncate text-[13px] font-medium text-ink-1">{email}</div></div>
                     <div className="my-1 h-px bg-line" />
                     <Link href={`/b/${brand.slug}/settings`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Settings size={15} /> Brand settings</Link>
-                    <Link href="/" className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ArrowLeftRight size={15} /> Switch brand</Link>
+                    <Link href="/brands" className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ArrowLeftRight size={15} /> Switch brand</Link>
                     <form action={signOut}><button className="!flex !h-auto w-full !justify-start !gap-2 !rounded-sm !bg-transparent !px-2.5 !py-2 !text-[13px] !font-normal !text-ink-1 hover:!bg-surface-2"><LogOut size={15} /> Sign out</button></form>
                   </motion.div>
                 )}
