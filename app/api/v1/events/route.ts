@@ -1,0 +1,69 @@
+import { NextResponse } from 'next/server';
+import { admin } from '@/lib/supabase';
+import { brandFromRequest } from '@/lib/apikey';
+import { sendToContact, type Contact } from '@/lib/send';
+
+// Other apps (Knightverge, Miss Petty, ...) call this when something happens:
+//   POST /api/v1/events
+//   Authorization: Bearer mfk_...
+//   { "event": "user.signed_up", "email": "a@b.com", "first_name": "Ada",
+//     "event_id": "<unique id, e.g. auth user id>", "data": { ... } }
+// Mailfect upserts the contact, then runs every enabled automation for that
+// event (e.g. send the welcome template). event_id makes retries safe.
+export async function POST(req: Request) {
+  const brand = await brandFromRequest(req);
+  if (!brand) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+
+  const body = await req.json().catch(() => null);
+  const event = typeof body?.event === 'string' ? body.event : '';
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!event || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    return NextResponse.json({ error: 'event and a valid email are required' }, { status: 400 });
+  }
+  const eventId = typeof body.event_id === 'string' && body.event_id ? body.event_id : null;
+  const data = (body.data && typeof body.data === 'object' ? body.data : {}) as Record<string, unknown>;
+
+  const db = admin();
+
+  // Keep an existing contact's status (never re-subscribe someone who opted out).
+  const { data: existing } = await db
+    .from('contacts').select('*').eq('brand_id', brand.id).eq('email', email).maybeSingle();
+  let contact = existing as Contact | null;
+  if (!contact) {
+    const { data: created, error } = await db
+      .from('contacts')
+      .insert({
+        brand_id: brand.id, email,
+        first_name: typeof body.first_name === 'string' ? body.first_name : null,
+        last_name: typeof body.last_name === 'string' ? body.last_name : null,
+        source: typeof body.source === 'string' ? body.source : event,
+        attributes: data,
+      })
+      .select('*').single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    contact = created as Contact;
+  }
+
+  const { data: autos } = await db
+    .from('automations')
+    .select('id, template_id, add_to_list_id, templates(subject, html, kind)')
+    .eq('brand_id', brand.id).eq('trigger_event', event).eq('enabled', true);
+
+  const results: Array<{ automation: string; ok: boolean; error?: string }> = [];
+  for (const a of autos ?? []) {
+    if (a.add_to_list_id) {
+      await db.from('list_contacts').upsert({ list_id: a.add_to_list_id, contact_id: contact.id });
+    }
+    const tpl = (Array.isArray(a.templates) ? a.templates[0] : a.templates) as
+      { subject: string; html: string; kind: string } | null;
+    if (!tpl) continue;
+    const r = await sendToContact({
+      brand, contact, subject: tpl.subject, html: tpl.html, kind: 'automation',
+      automationId: a.id, data, marketing: tpl.kind === 'marketing',
+      idempotencyKey: eventId ? `auto-${a.id}-${eventId}` : undefined,
+    });
+    results.push({ automation: a.id, ok: r.ok, error: r.error });
+  }
+
+  return NextResponse.json({ contact_id: contact.id, automations: results });
+}

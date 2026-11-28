@@ -1,0 +1,34 @@
+import { createClient } from '@supabase/supabase-js';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+
+// Service-role client: server-only, bypasses RLS. Used by the public API
+// (authenticated by brand API key) and webhooks. Never import in client code.
+export function admin() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );
+}
+
+// Session client for the dashboard: acts as the signed-in user, RLS applies.
+export function sessionClient() {
+  const store = cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => store.getAll(),
+        setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
+          try {
+            list.forEach(({ name, value, options }) => store.set(name, value, options));
+          } catch {
+            /* called from a Server Component; middleware refreshes the session */
+          }
+        },
+      },
+    }
+  );
+}

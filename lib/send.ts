@@ -1,0 +1,87 @@
+import { Resend } from 'resend';
+import { admin } from './supabase';
+import { merge, withFooter } from './render';
+import { signUnsubscribe } from './tokens';
+
+export type Brand = {
+  id: string; name: string; from_name: string; from_email: string;
+  reply_to: string | null; physical_address: string | null;
+};
+export type Contact = {
+  id: string; email: string; first_name: string | null; last_name: string | null;
+  status: string; attributes: Record<string, unknown>;
+};
+
+let _resend: Resend | null = null;
+const resend = () => (_resend ??= new Resend(process.env.RESEND_API_KEY));
+
+const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
+
+type SendArgs = {
+  brand: Brand;
+  contact: Contact;
+  subject: string;
+  html: string;
+  kind: 'campaign' | 'automation' | 'transactional';
+  campaignId?: string;
+  automationId?: string;
+  data?: Record<string, unknown>;
+  idempotencyKey?: string;
+  // Transactional mail (confirmations, receipts) is always allowed to a
+  // valid contact; marketing mail is never sent to anyone not subscribed.
+  marketing: boolean;
+};
+
+export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const db = admin();
+  if (a.marketing && a.contact.status !== 'subscribed') return { ok: false, error: `contact is ${a.contact.status}` };
+  if (!a.marketing && ['bounced', 'complained'].includes(a.contact.status)) {
+    return { ok: false, error: `contact is ${a.contact.status}` };
+  }
+
+  const vars = {
+    first_name: a.contact.first_name ?? '',
+    last_name: a.contact.last_name ?? '',
+    email: a.contact.email,
+    brand: a.brand.name,
+    ...a.contact.attributes,
+    ...(a.data ?? {}),
+  };
+  const unsubscribeUrl = `${appUrl()}/unsubscribe/${signUnsubscribe(a.contact.id)}`;
+  let html = merge(a.html, vars);
+  if (a.marketing) html = withFooter(html, { unsubscribeUrl, address: a.brand.physical_address, brand: a.brand.name });
+  const subject = merge(a.subject, vars, false);
+
+  // Reserve the message row first: the idempotency key makes a retried
+  // request (e.g. a duplicate signup webhook) a no-op instead of a second email.
+  const { data: msg, error: insErr } = await db
+    .from('messages')
+    .insert({
+      brand_id: a.brand.id, contact_id: a.contact.id, campaign_id: a.campaignId ?? null,
+      automation_id: a.automationId ?? null, to_email: a.contact.email, subject, kind: a.kind,
+      idempotency_key: a.idempotencyKey ?? null,
+    })
+    .select('id')
+    .single();
+  if (insErr) {
+    if (insErr.code === '23505') return { ok: true, error: 'duplicate, already sent' };
+    return { ok: false, error: insErr.message };
+  }
+
+  const from = `${a.brand.from_name} <${a.brand.from_email}>`;
+  const headers: Record<string, string> = a.marketing
+    ? { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
+    : {};
+
+  const { data, error } = await resend().emails.send(
+    { from, to: a.contact.email, subject, html, replyTo: a.brand.reply_to ?? undefined, headers },
+    a.idempotencyKey ? { idempotencyKey: a.idempotencyKey } : undefined
+  );
+
+  if (error || !data) {
+    await db.from('messages').update({ status: 'failed', error: error?.message ?? 'unknown' }).eq('id', msg.id);
+    return { ok: false, error: error?.message ?? 'send failed' };
+  }
+  await db.from('messages').update({ status: 'sent', resend_id: data.id }).eq('id', msg.id);
+  return { ok: true, id: data.id };
+}
