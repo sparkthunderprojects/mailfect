@@ -24,7 +24,11 @@ export async function POST(req: Request) {
   const { data: msg } = await db.from('messages').select('id, contact_id').eq('resend_id', resendId).maybeSingle();
   if (!msg) return NextResponse.json({ ok: true });
 
-  await db.from('message_events').insert({ message_id: msg.id, resend_id: resendId, type: evt.type, payload: evt });
+  const svixId = req.headers.get('svix-id') ?? null;
+  // event_id is unique: a retried delivery of the same webhook is ignored, so nothing is double-counted.
+  const { error: dup } = await db.from('message_events')
+    .insert({ message_id: msg.id, resend_id: resendId, type: evt.type, payload: evt, event_id: svixId });
+  if (dup?.code === '23505') return NextResponse.json({ ok: true, duplicate: true });
 
   const statusFor: Record<string, string> = {
     'email.delivered': 'delivered', 'email.bounced': 'bounced', 'email.complained': 'complained',

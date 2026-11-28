@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { createCampaign, sendCampaign } from '@/app/actions';
@@ -15,10 +16,10 @@ export default async function Campaigns({ params }: { params: { slug: string } }
       <h1>Campaigns</h1>
       {(campaigns.data ?? []).map((c) => (
         <div key={c.id} className="card row">
-          <div><strong>{c.name}</strong><div className="muted">{c.subject}</div></div>
+          <div><Link href={`/b/${params.slug}/campaigns/${c.id}`}><strong>{c.name}</strong></Link><div className="muted">{c.subject}</div></div>
           {c.status === 'draft'
             ? <form action={sendCampaign.bind(null, brand.id, params.slug, c.id)}><button>Send now</button></form>
-            : <span className="pill">{c.status} · {c.recipient_count}</span>}
+            : <Link href={`/b/${params.slug}/campaigns/${c.id}`}><span className="pill">{c.status} · {c.recipient_count} · view report</span></Link>}
         </div>
       ))}
       {!campaigns.data?.length && <p className="muted">No campaigns yet.</p>}

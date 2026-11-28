@@ -21,6 +21,9 @@ export default async function Dashboard({ params }: { params: { slug: string } }
     db.from('campaigns').select('id, name, status, recipient_count, sent_at').eq('brand_id', b).order('created_at', { ascending: false }).limit(5),
     db.from('messages').select('to_email, subject, kind, status, error, created_at').eq('brand_id', b).order('created_at', { ascending: false }).limit(10),
   ]);
+  const { data: bs } = await db.rpc('brand_stats', { p_brand: b, p_since: since });
+  const e = (bs as any[])?.[0] ?? { delivered: 0, opened: 0, clicked: 0 };
+  const rate = (n: number) => (Number(e.delivered) ? `${((Number(n) / Number(e.delivered)) * 100).toFixed(1)}%` : '—');
   const pct = (n: number) => (sent30 ? `${((n / sent30) * 100).toFixed(1)}%` : '—');
 
   return (
@@ -33,6 +36,8 @@ export default async function Dashboard({ params }: { params: { slug: string } }
         <div className="stat"><span className="muted">Unsubscribed</span><b>{unsub}</b></div>
         <div className="stat"><span className="muted">Emails sent</span><b>{sent30}</b></div>
         <div className="stat"><span className="muted">Delivered</span><b>{pct(delivered30)}</b></div>
+        <div className="stat"><span className="muted">Opened</span><b>{rate(e.opened)}</b></div>
+        <div className="stat"><span className="muted">Clicked</span><b>{rate(e.clicked)}</b></div>
         <div className="stat"><span className="muted">Bounced</span><b>{pct(bounced30)}</b></div>
         <div className="stat"><span className="muted">Spam complaints</span><b>{pct(complained30)}</b></div>
         <div className="stat"><span className="muted">Failed</span><b>{failed30}</b></div>
