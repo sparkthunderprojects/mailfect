@@ -6,7 +6,13 @@ import { sendToContact, type Contact } from '@/lib/send';
 // Transactional send by template name (order confirmation, password notice, ...):
 //   POST /api/v1/send  { "template": "Order confirmation", "to": "a@b.com", "data": {...}, "idempotency_key": "order-123" }
 export async function POST(req: Request) {
-  const brand = await brandFromRequest(req);
+  let brand;
+  try {
+    brand = await brandFromRequest(req);
+  } catch (e) {
+    // Almost always a missing setting; the message names the setting, never a value.
+    return NextResponse.json({ error: 'server_misconfigured', detail: (e as Error).message }, { status: 500 });
+  }
   if (!brand) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 
   const body = await req.json().catch(() => null);
