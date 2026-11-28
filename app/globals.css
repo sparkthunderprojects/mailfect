@@ -172,7 +172,7 @@
 @layer components {
   main.page { @apply mx-auto max-w-[1200px]; }
   h1 { @apply text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink-1; }
-  h2 { @apply mb-3 mt-8 text-[15px] font-semibold tracking-[-0.01em] text-ink-1; }
+  h2 { @apply mb-3 mt-8 text-[15px] leading-snug font-semibold tracking-[-0.01em] text-ink-1; }
   a { @apply text-brand; text-decoration: none; }
   a:hover { @apply text-brand-strong; }
   .muted { @apply text-ink-2; }

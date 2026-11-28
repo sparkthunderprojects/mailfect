@@ -39,7 +39,7 @@ export default async function Landing() {
 
         <section id="features" className="mx-auto max-w-[1120px] px-5 py-20">
           <div className="mx-auto max-w-xl text-center">
-            <h2 className="!mt-0 text-[30px] font-semibold tracking-[-0.03em]">Everything you need to reach your audience</h2>
+            <h2 className="!mt-0 text-[30px] leading-[1.2] font-semibold tracking-[-0.03em]">Everything you need to reach your audience</h2>
             <p className="mt-3 text-[15px] text-ink-2">The essentials, done properly, without the clutter.</p>
           </div>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -56,7 +56,7 @@ export default async function Landing() {
         <section className="border-y border-line bg-surface">
           <div className="mx-auto grid max-w-[1120px] gap-10 px-5 py-20 lg:grid-cols-2 lg:items-center">
             <div>
-              <h2 className="!mt-0 text-[30px] font-semibold tracking-[-0.03em]">Know what actually landed</h2>
+              <h2 className="!mt-0 text-[30px] leading-[1.2] font-semibold tracking-[-0.03em]">Know what actually landed</h2>
               <p className="mt-3 text-[15px] leading-6 text-ink-2">Every send is tracked from delivery to click. See which campaigns work, which links people tap, and catch bounces and spam complaints before they hurt your reputation.</p>
               <ul className="mt-6 space-y-3 text-[14px] text-ink-1">
                 {['Delivery, open and click rates per campaign', 'Top links and recent activity', 'Daily charts across 7, 30 and 90 days'].map((t) => <li key={t} className="flex gap-2.5"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />{t}</li>)}
@@ -74,7 +74,7 @@ export default async function Landing() {
         </section>
 
         <section className="mx-auto max-w-[1120px] px-5 py-20 text-center">
-          <h2 className="!mt-0 text-[30px] font-semibold tracking-[-0.03em]">Ready to send your first campaign?</h2>
+          <h2 className="!mt-0 text-[30px] leading-[1.2] font-semibold tracking-[-0.03em]">Ready to send your first campaign?</h2>
           <Link href={cta} className="mt-7 inline-flex h-11 items-center gap-2 rounded-md bg-brand px-6 text-[14px] font-semibold !text-white hover:bg-brand-strong">{signedIn ? 'Open dashboard' : 'Sign in'} <ArrowRight size={16} /></Link>
         </section>
       </main>
