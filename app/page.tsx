@@ -5,7 +5,7 @@ import { createBrand, signOut } from './actions';
 export default async function Home() {
   const { data: brands } = await sessionClient().from('brands').select('id, name, slug, from_email').order('name');
   return (
-    <main>
+    <main className="page min-h-screen px-4 py-10 lg:px-6">
       <div className="row">
         <div><h1>Mailfect</h1><p className="muted">One platform, every brand you run.</p></div>
         <form action={signOut}><button className="ghost">Sign out</button></form>

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { Mail, BarChart3, ShieldCheck } from 'lucide-react';
 import { sessionClient } from '@/lib/supabase';
 
 async function login(form: FormData) {
@@ -13,15 +14,31 @@ async function login(form: FormData) {
 
 export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
   return (
-    <main style={{ maxWidth: 380 }}>
-      <h1>Mailfect</h1>
-      <p className="muted">Sign in to manage your brands.</p>
-      <form action={login} className="card stack">
-        <input name="email" type="email" placeholder="Email" required autoComplete="email" />
-        <input name="password" type="password" placeholder="Password" required autoComplete="current-password" />
-        {searchParams.error && <span className="err">Email or password is incorrect.</span>}
-        <button>Sign in</button>
-      </form>
-    </main>
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="v-aurora hidden flex-col justify-between bg-[#090B11] p-12 text-white lg:flex">
+        <div className="relative z-10 flex items-center gap-2.5"><span className="v-brand-gradient grid h-9 w-9 place-items-center rounded-md font-bold">M</span><span className="text-[18px] font-semibold tracking-[-0.02em]">Mailfect</span></div>
+        <div className="relative z-10 max-w-md space-y-8">
+          <h2 className="!m-0 text-[34px] font-semibold leading-[1.15] tracking-[-0.03em] !text-white">One email platform for every brand you run.</h2>
+          <ul className="space-y-4 text-[14px] text-white/75">
+            <li className="flex gap-3"><Mail size={18} className="mt-0.5 shrink-0" /> Campaigns, automations and welcome emails in one place.</li>
+            <li className="flex gap-3"><BarChart3 size={18} className="mt-0.5 shrink-0" /> Delivery, opens and clicks tracked per campaign.</li>
+            <li className="flex gap-3"><ShieldCheck size={18} className="mt-0.5 shrink-0" /> Consent-first sending with one-click unsubscribe.</li>
+          </ul>
+        </div>
+        <div className="relative z-10 text-[12px] text-white/40">© Mailfect</div>
+      </div>
+      <div className="grid place-items-center p-6">
+        <div className="w-full max-w-[380px]">
+          <h1>Welcome back</h1>
+          <p className="mb-6 mt-1 text-[13px] text-ink-2">Sign in to manage your brands.</p>
+          <form action={login} className="stack">
+            <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Email<input name="email" type="email" required autoComplete="email" placeholder="you@company.com" /></label>
+            <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Password<input name="password" type="password" required autoComplete="current-password" placeholder="••••••••" /></label>
+            {searchParams.error && <span className="err text-[13px]">Email or password is incorrect.</span>}
+            <button className="!h-10">Sign in</button>
+          </form>
+        </div>
+      </div>
+    </div>
   );
 }
