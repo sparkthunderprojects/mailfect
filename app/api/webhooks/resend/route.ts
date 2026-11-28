@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const raw = await req.text();
   let evt: { type: string; data: { email_id?: string; to?: string[] } };
   try {
-    evt = new Webhook(process.env.RESEND_WEBHOOK_SECRET!).verify(raw, {
+    evt = new Webhook(process.env['RESEND_WEBHOOK_SECRET']!).verify(raw, {
       'svix-id': req.headers.get('svix-id') ?? '',
       'svix-timestamp': req.headers.get('svix-timestamp') ?? '',
       'svix-signature': req.headers.get('svix-signature') ?? '',

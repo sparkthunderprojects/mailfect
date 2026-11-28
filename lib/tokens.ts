@@ -1,7 +1,7 @@
 import { createHmac, createHash, randomBytes, timingSafeEqual } from 'crypto';
 
 const secret = () => {
-  const s = process.env.UNSUBSCRIBE_SECRET;
+  const s = process.env['UNSUBSCRIBE_SECRET'];
   if (!s || s.length < 32) throw new Error('UNSUBSCRIBE_SECRET must be set (32+ chars)');
   return s;
 };

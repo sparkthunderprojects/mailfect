@@ -2,6 +2,7 @@ import { Resend } from 'resend';
 import { admin } from './supabase';
 import { merge, withFooter } from './render';
 import { signUnsubscribe } from './tokens';
+import { env, optionalEnv } from './env';
 
 export type Brand = {
   id: string; name: string; from_name: string; from_email: string;
@@ -13,9 +14,9 @@ export type Contact = {
 };
 
 let _resend: Resend | null = null;
-const resend = () => (_resend ??= new Resend(process.env.RESEND_API_KEY));
+const resend = () => (_resend ??= new Resend(env('RESEND_API_KEY')));
 
-const appUrl = () => (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
+const appUrl = () => (optionalEnv('NEXT_PUBLIC_APP_URL') ?? '').replace(/\/$/, '');
 
 type SendArgs = {
   brand: Brand;

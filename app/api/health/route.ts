@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const has = (k: string) => Boolean(process.env[k]);
   return NextResponse.json({
-    build: 'service-key-rename',
+    build: 'runtime-env',
     env: {
       NEXT_PUBLIC_SUPABASE_URL: has('NEXT_PUBLIC_SUPABASE_URL'),
       NEXT_PUBLIC_SUPABASE_ANON_KEY: has('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
