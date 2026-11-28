@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { updateBrand } from '@/app/actions';
 import { ApiKeyForm } from '../api-key-form';
-import { SubmitButton } from '../submit-button';
+import { SubmitButton } from '@/components/submit-button';
 
 export default async function Settings({ params, searchParams }: { params: { slug: string }; searchParams: { saved?: string } }) {
   const db = sessionClient();

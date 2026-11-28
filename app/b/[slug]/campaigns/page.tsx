@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { createCampaign, sendCampaign } from '@/app/actions';
-import { SubmitButton } from '../submit-button';
+import { SubmitButton } from '@/components/submit-button';
 
 export default async function Campaigns({ params }: { params: { slug: string } }) {
   const db = sessionClient();

@@ -24,7 +24,7 @@ const STEPS = [
 export default async function Landing() {
   let signedIn = false;
   try { signedIn = !!(await sessionClient().auth.getUser()).data.user; } catch {}
-  const cta = signedIn ? '/brands' : '/login';
+  const cta = signedIn ? '/brands' : '/early-access';
   return (
     <div className="themed min-h-screen">
       <SiteHeader signedIn={signedIn} />

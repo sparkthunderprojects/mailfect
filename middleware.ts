@@ -21,7 +21,7 @@ export async function middleware(req: NextRequest) {
     }
   );
   const { data: { user } } = await supabase.auth.getUser();
-  const PUBLIC = ['/', '/login', '/pricing'];
+  const PUBLIC = ['/', '/login', '/pricing', '/features', '/early-access'];
   if (!user && !PUBLIC.includes(req.nextUrl.pathname)) {
     return NextResponse.redirect(new URL('/login', req.url));
   }

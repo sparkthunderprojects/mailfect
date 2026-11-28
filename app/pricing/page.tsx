@@ -31,7 +31,7 @@ export default async function Pricing() {
               <div className="mt-4 flex items-baseline gap-1.5"><span className="tnum text-[36px] font-semibold tracking-[-0.03em]">{p.price}</span><span className="text-[13px] text-ink-2">{p.note}</span></div>
               <p className="mt-1 text-[13px] font-medium text-ink-1">{p.emails}</p>
               <ul className="mt-5 space-y-2.5 text-[13px] text-ink-2">{p.feats.map((f) => <li key={f} className="flex gap-2"><Check size={16} className="shrink-0 text-success" />{f}</li>)}</ul>
-              <Link href={signedIn ? '/brands' : '/login'} className={`mt-6 inline-flex h-10 w-full items-center justify-center rounded-md text-[13px] font-medium ${p.hl ? 'bg-brand !text-white hover:bg-brand-strong' : 'border border-line-strong !text-ink-1 hover:bg-surface-2'}`}>Get started</Link>
+              <Link href={signedIn ? '/brands' : '/early-access'} className={`mt-6 inline-flex h-10 w-full items-center justify-center rounded-md text-[13px] font-medium ${p.hl ? 'bg-brand !text-white hover:bg-brand-strong' : 'border border-line-strong !text-ink-1 hover:bg-surface-2'}`}>Get started</Link>
             </div>
           ))}
         </div>
