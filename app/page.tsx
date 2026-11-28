@@ -71,7 +71,7 @@ export default async function Landing() {
         <section className="bg-[#0E1018] text-white">
           <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 text-center sm:grid-cols-3">
             {[['Unlimited', 'brands under one login'], ['1-click', 'unsubscribe on every email'], ['Opens + clicks', 'tracked on every send']].map(([v, l], i) => (
-              <Reveal key={v} delay={i * 0.08}><div className="text-[40px] font-semibold tracking-[-0.03em] sm:text-[48px]"><span className="bg-gradient-to-r from-indigo-300 to-fuchsia-300 bg-clip-text text-transparent">{v}</span></div><div className="mt-1 text-[14px] text-white/60">{l}</div></Reveal>
+              <Reveal key={v} delay={i * 0.08}><div className="pb-1 text-[40px] font-semibold leading-[1.2] tracking-[-0.03em] sm:text-[48px]"><span className="bg-gradient-to-r from-indigo-300 to-fuchsia-300 bg-clip-text text-transparent">{v}</span></div><div className="mt-2 text-[14px] text-white/60">{l}</div></Reveal>
             ))}
           </div>
         </section>
