@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { SITE } from '@/lib/site';
 import { ThemeToggle } from '../theme-toggle';
+import { FEATURES } from '@/lib/features';
+import { ChevronDown } from 'lucide-react';
 
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
@@ -14,10 +16,20 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
             <span className="v-brand-gradient grid h-8 w-8 place-items-center rounded-md text-[14px] font-bold text-white">{SITE.initial}</span>
             <span className="text-[18px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
           </Link>
-          <nav className="hidden gap-6 text-[14px] font-medium md:flex">
-            <Link href="/features" className="!text-ink-1 hover:!text-brand">Features</Link>
-            <Link href="/#how-it-works" className="!text-ink-1 hover:!text-brand">How it works</Link>
-            <Link href="/#developers" className="!text-ink-1 hover:!text-brand">Developers</Link>
+          <nav className="hidden items-center gap-6 text-[14px] font-medium md:flex">
+            <div className="group relative">
+              <Link href="/features" className="flex items-center gap-1 py-5 !text-ink-1 hover:!text-brand">Features <ChevronDown size={14} className="transition-transform group-hover:rotate-180" /></Link>
+              <div className="invisible absolute left-0 top-full w-[340px] translate-y-1 rounded-xl border border-line bg-surface p-2 opacity-0 shadow-pop transition-all group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+                {FEATURES.map((f) => (
+                  <Link key={f.slug} href={`/features/${f.slug}`} className="block rounded-lg px-3 py-2.5 hover:bg-surface-2">
+                    <span className="block text-[14px] font-semibold !text-ink-1">{f.title}</span>
+                    <span className="block text-[12px] font-normal !text-ink-2">{f.short}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <Link href="/how-it-works" className="!text-ink-1 hover:!text-brand">How it works</Link>
+            <Link href="/developers" className="!text-ink-1 hover:!text-brand">Developers</Link>
             <Link href="/pricing" className="!text-ink-1 hover:!text-brand">Pricing</Link>
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -32,8 +44,8 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
 }
 
 const COLS = [
-  ['Product', [['Features', '/features'], ['How it works', '/#how-it-works'], ['Pricing', '/pricing']]],
-  ['Developers', [['API', '/#developers'], ['Webhooks', '/#developers']]],
+  ['Product', [['Features', '/features'], ['Campaigns', '/features/campaigns'], ['Automations', '/features/automations'], ['Analytics', '/features/analytics'], ['Contacts', '/features/contacts'], ['How it works', '/how-it-works'], ['Pricing', '/pricing']]],
+  ['Developers', [['API', '/developers']]],
   ['Account', [['Log in', '/login']]],
 ] as const;
 
