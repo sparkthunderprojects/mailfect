@@ -4,34 +4,52 @@ import { ThemeToggle } from '../theme-toggle';
 
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas">
-      <div className="mx-auto flex h-16 max-w-[1120px] items-center gap-6 px-5">
-        <Link href="/" className="flex items-center gap-2.5 !text-ink-1">
-          <span className="v-brand-gradient grid h-8 w-8 place-items-center rounded-md text-[14px] font-bold text-white">{SITE.initial}</span>
-          <span className="text-[17px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
-        </Link>
-        <nav className="hidden gap-5 text-[13px] font-medium sm:flex">
-          <Link href="/#features" className="!text-ink-2 hover:!text-ink-1">Features</Link>
-          <Link href="/pricing" className="!text-ink-2 hover:!text-ink-1">Pricing</Link>
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
-          <Link href={signedIn ? '/brands' : '/login'} className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-[13px] font-medium !text-white hover:bg-brand-strong">
-            {signedIn ? 'Open dashboard' : 'Sign in'}
+    <header className="sticky top-0 z-30">
+      <div className="bg-[#090B11] px-4 py-2 text-center text-[12px] text-white/80">
+        Email for every brand you run. <Link href={signedIn ? '/brands' : '/login'} className="font-medium !text-white underline underline-offset-2">Get started</Link>
+      </div>
+      <div className="border-b border-line bg-canvas">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-8 px-5">
+          <Link href="/" className="flex items-center gap-2.5 !text-ink-1">
+            <span className="v-brand-gradient grid h-8 w-8 place-items-center rounded-md text-[14px] font-bold text-white">{SITE.initial}</span>
+            <span className="text-[18px] font-semibold tracking-[-0.02em]">{SITE.name}</span>
           </Link>
+          <nav className="hidden gap-6 text-[14px] font-medium md:flex">
+            <Link href="/#features" className="!text-ink-1 hover:!text-brand">Features</Link>
+            <Link href="/#how-it-works" className="!text-ink-1 hover:!text-brand">How it works</Link>
+            <Link href="/#developers" className="!text-ink-1 hover:!text-brand">Developers</Link>
+            <Link href="/pricing" className="!text-ink-1 hover:!text-brand">Pricing</Link>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/login" className="hidden h-10 items-center rounded-pill border border-line-strong px-5 text-[13px] font-semibold !text-ink-1 hover:bg-surface-2 sm:inline-flex">{signedIn ? 'Dashboard' : 'Log in'}</Link>
+            <Link href={signedIn ? '/brands' : '/login'} className="inline-flex h-10 items-center rounded-pill bg-brand px-5 text-[13px] font-semibold !text-white hover:bg-brand-strong">{signedIn ? 'Open app' : 'Get started'}</Link>
+          </div>
         </div>
       </div>
     </header>
   );
 }
 
+const COLS = [
+  ['Product', [['Features', '/#features'], ['How it works', '/#how-it-works'], ['Pricing', '/pricing']]],
+  ['Developers', [['API', '/#developers'], ['Webhooks', '/#developers']]],
+  ['Account', [['Log in', '/login']]],
+] as const;
+
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-5 py-8 text-[13px] text-ink-2">
-        <span>© {new Date().getFullYear()} {SITE.name}</span>
-        <span className="flex gap-5"><Link href="/pricing" className="!text-ink-2">Pricing</Link><Link href="/login" className="!text-ink-2">Sign in</Link></span>
+    <footer className="border-t border-line bg-surface">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 md:grid-cols-[1.5fr_repeat(3,1fr)]">
+        <div>
+          <div className="flex items-center gap-2.5"><span className="v-brand-gradient grid h-8 w-8 place-items-center rounded-md text-[14px] font-bold text-white">{SITE.initial}</span><span className="text-[18px] font-semibold">{SITE.name}</span></div>
+          <p className="mt-3 max-w-xs text-[13px] leading-5 text-ink-2">{SITE.tagline}.</p>
+        </div>
+        {COLS.map(([h, links]) => (
+          <div key={h}><div className="v-label">{h}</div><ul className="mt-3 space-y-2">{links.map(([l, href]) => <li key={l}><Link href={href} className="text-[13px] !text-ink-2 hover:!text-brand">{l}</Link></li>)}</ul></div>
+        ))}
       </div>
+      <div className="border-t border-line"><div className="mx-auto max-w-[1200px] px-5 py-5 text-[12px] text-ink-3">© {new Date().getFullYear()} {SITE.name}. All rights reserved.</div></div>
     </footer>
   );
 }
