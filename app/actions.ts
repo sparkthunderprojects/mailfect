@@ -7,6 +7,7 @@ import { newApiKey } from '@/lib/tokens';
 import { sendToContact, sendTest, type Brand, type Contact } from '@/lib/send';
 import { resolveSegment, type Rule, type RuleType } from '@/lib/segments';
 import { runCampaign } from '@/lib/campaign-send';
+import { enrollContact } from '@/lib/journeys';
 
 // Every action re-checks that the signed-in user belongs to the brand;
 // the service-role client is only used after that check passes.
@@ -270,11 +271,16 @@ export async function saveContact(brandId: string, slug: string, contactId: stri
     const k = line.slice(0, i).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 40);
     if (k) attributes[k] = line.slice(i + 1).trim().slice(0, 500);
   }
-  await admin().from('contacts').update({
+  const db0 = admin();
+  const { data: before } = await db0.from('contacts').select('tags, status').eq('id', contactId).eq('brand_id', brandId).maybeSingle();
+  await db0.from('contacts').update({
     first_name: String(form.get('first_name') ?? '').trim() || null,
     last_name: String(form.get('last_name') ?? '').trim() || null,
     tags, attributes,
   }).eq('id', contactId).eq('brand_id', brandId);
+  if (before && before.status === 'subscribed') {
+    for (const t of tags.filter((x) => !(before.tags ?? []).includes(x))) await enrollContact(db0, brandId, contactId, { type: 'tag', value: t });
+  }
   redirect(`/b/${slug}/contacts/${contactId}?saved=1`);
 }
 
@@ -307,6 +313,7 @@ export async function tagInactive(brandId: string, slug: string, form: FormData)
   const db = admin();
   const ids = await resolveSegment(db, brandId, 'all', [{ type: 'inactive_days', value: String(days) }]);
   for (let i = 0; i < ids.length; i += 500) await db.rpc('add_tag', { p_ids: ids.slice(i, i + 500), p_tag: 'inactive' });
+  for (const id of ids.slice(0, 2000)) await enrollContact(db, brandId, id, { type: 'tag', value: 'inactive' });
   revalidatePath(`/b/${slug}/contacts`);
   redirect(`/b/${slug}/contacts?tagged=${ids.length}`);
 }

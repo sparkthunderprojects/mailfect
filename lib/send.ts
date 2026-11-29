@@ -29,6 +29,7 @@ type SendArgs = {
   kind: 'campaign' | 'automation' | 'transactional';
   campaignId?: string;
   automationId?: string;
+  journeyId?: string;
   data?: Record<string, unknown>;
   idempotencyKey?: string;
   // Transactional mail (confirmations, receipts) is always allowed to a
@@ -62,7 +63,7 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
     .from('messages')
     .insert({
       brand_id: a.brand.id, contact_id: a.contact.id, campaign_id: a.campaignId ?? null,
-      automation_id: a.automationId ?? null, to_email: a.contact.email, subject, kind: a.kind,
+      automation_id: a.automationId ?? null, journey_id: a.journeyId ?? null, to_email: a.contact.email, subject, kind: a.kind,
       idempotency_key: a.idempotencyKey ?? null,
     })
     .select('id')

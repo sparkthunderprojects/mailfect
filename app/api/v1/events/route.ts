@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { admin } from '@/lib/supabase';
 import { brandFromRequest } from '@/lib/apikey';
 import { sendToContact, sendConfirmation, type Brand, type Contact } from '@/lib/send';
+import { enrollContact } from '@/lib/journeys';
 
 // Other apps (Knightverge, Miss Petty, ...) call this when something happens:
 //   POST /api/v1/events
@@ -36,7 +37,9 @@ export async function POST(req: Request) {
     .from('contacts').select('*').eq('brand_id', brand.id).eq('email', email).maybeSingle();
   let contact = existing as Contact | null;
   let needsConfirm = false;
+  let createdNow = false;
   if (!contact) {
+    createdNow = true;
     const { data: bset } = await db.from('brands').select('double_opt_in').eq('id', brand.id).single();
     needsConfirm = !!bset?.double_opt_in;
     const { data: created, error } = await db
@@ -55,6 +58,12 @@ export async function POST(req: Request) {
       const { data: full } = await db.from('brands').select('id, name, from_name, from_email, reply_to, physical_address').eq('id', brand.id).single();
       if (full) await sendConfirmation(full as Brand, contact);
     }
+  }
+
+  let journeysJoined = 0;
+  if (contact.status !== 'pending') {
+    if (createdNow) journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'signup' });
+    journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'event', value: event });
   }
 
   const { data: autos } = await db
@@ -78,5 +87,5 @@ export async function POST(req: Request) {
     results.push({ automation: a.id, ok: r.ok, error: r.error });
   }
 
-  return NextResponse.json({ contact_id: contact.id, automations: results });
+  return NextResponse.json({ contact_id: contact.id, automations: results, journeys_joined: journeysJoined });
 }

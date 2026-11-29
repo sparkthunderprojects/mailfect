@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import { admin } from '@/lib/supabase';
 import { runCampaign, decideWinner } from '@/lib/campaign-send';
+import { runJourneys } from '@/lib/journeys';
 
 // Called every minute by a Supabase pg_cron job. The shared secret lives in a table only the
 // service role can read, so nothing extra needs configuring on the host.
@@ -19,5 +20,6 @@ export async function POST(req: Request) {
   ]);
   for (const c of due ?? []) await runCampaign(db, c.id);
   for (const c of decide ?? []) await decideWinner(db, c.id);
-  return NextResponse.json({ sent_scheduled: due?.length ?? 0, ab_decided: decide?.length ?? 0 });
+  const journeys = await runJourneys(db);
+  return NextResponse.json({ sent_scheduled: due?.length ?? 0, ab_decided: decide?.length ?? 0, journeys });
 }
