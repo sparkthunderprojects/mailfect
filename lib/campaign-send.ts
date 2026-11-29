@@ -5,15 +5,16 @@ import { merge, withFooter, htmlToText } from './render';
 import { signUnsubscribe } from './tokens';
 import { applyConditions } from './builder';
 import { expandRss } from './rss';
+import { addUtm } from './utm';
 import { resolveSegment, type Rule } from './segments';
 
 type Campaign = {
   id: string; brand_id: string; list_id: string | null; segment_id: string | null; resend_of: string | null;
   subject: string; html: string; subject_b: string | null; html_b: string | null;
-  ab_test_percent: number; ab_wait_hours: number; ab_winner: string | null; status: string;
+  ab_test_percent: number; ab_wait_hours: number; ab_winner: string | null; status: string; name: string; utm_enabled: boolean;
 };
 
-const BRAND_COLS = 'id, name, from_name, from_email, reply_to, physical_address';
+const BRAND_COLS = 'id, name, slug, from_name, from_email, reply_to, physical_address';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const isAb = (c: Campaign) => !!(c.subject_b?.trim() || c.html_b?.trim());
 
@@ -61,7 +62,8 @@ export async function audienceFor(db: SupabaseClient, c: Campaign): Promise<Cont
 // one bulk update per 100 emails, which keeps big sends inside Worker request limits.
 export async function deliver(db: SupabaseClient, brand: Brand, c: Campaign, contacts: Contact[], variant: 'a' | 'b' | null) {
   const subjectT = variant === 'b' && c.subject_b?.trim() ? c.subject_b : c.subject;
-  const htmlT = await expandRss(variant === 'b' && c.html_b?.trim() ? c.html_b : c.html);
+  let htmlT = await expandRss(variant === 'b' && c.html_b?.trim() ? c.html_b : c.html);
+  if (c.utm_enabled) htmlT = addUtm(htmlT, { source: (brand as Brand & { slug?: string }).slug ?? brand.name, campaign: c.name }, appBase());
   const from = `${brand.from_name} <${brand.from_email}>`;
   let sent = 0, failed = 0;
 

@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks } from 'lucide-react';
+import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks, LineChart } from 'lucide-react';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
 const ITEMS = [
   { href: '', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { href: '/reports', label: 'Reports', icon: LineChart },
   { href: '/contacts', label: 'Contacts', icon: Users },
   { href: '/segments', label: 'Segments', icon: Filter },
   { href: '/campaigns', label: 'Campaigns', icon: Send },

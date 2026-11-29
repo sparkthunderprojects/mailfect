@@ -137,7 +137,7 @@ export async function updateCampaign(brandId: string, slug: string, campaignId: 
     subject_b: bSubject || null, html_b: bHtml || null,
     ab_test_percent: Math.min(50, Math.max(10, Number(form.get('ab_test_percent') ?? 20) || 20)),
     ab_wait_hours: Math.min(72, Math.max(1, Number(form.get('ab_wait_hours') ?? 4) || 4)),
-    status: scheduled_at ? 'scheduled' : 'draft', scheduled_at, error: null,
+    status: scheduled_at ? 'scheduled' : 'draft', scheduled_at, error: null, utm_enabled: form.get('utm_enabled') === 'on',
   }).eq('id', campaignId).eq('brand_id', brandId).in('status', ['draft', 'scheduled']);
   revalidatePath(`/b/${slug}`);
   redirect(`/b/${slug}/campaigns/${campaignId}?saved=${error ? 'err' : scheduled_at ? 'scheduled' : 'draft'}`);

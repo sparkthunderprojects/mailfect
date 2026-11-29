@@ -5,6 +5,7 @@ import { updateCampaign, sendCampaign, sendTestCampaign, unscheduleCampaign, res
 import { SubmitButton } from '@/components/submit-button';
 import { EmailPreview } from '@/components/email-preview';
 import { LocalTimeField } from '@/components/local-time-field';
+import { linkClicks, clickMapHtml } from '@/lib/reports';
 
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—');
 
@@ -12,7 +13,7 @@ export default async function CampaignReport({ params, searchParams }: { params:
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
-  const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, design, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
+  const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, design, utm_enabled, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
   if (!c) notFound();
 
   if (c.status === 'draft' || c.status === 'scheduled') {
@@ -51,6 +52,7 @@ export default async function CampaignReport({ params, searchParams }: { params:
               <label className="muted small">Hours to wait before picking a winner<input name="ab_wait_hours" type="number" min={1} max={72} defaultValue={c.ab_wait_hours} /></label>
             </div>
           </details>
+          <label className="row" style={{ justifyContent: 'flex-start' }}><input type="checkbox" name="utm_enabled" defaultChecked={c.utm_enabled} style={{ width: 'auto' }} /><span className="small">Add UTM tracking tags to links (utm_source, utm_medium, utm_campaign) so clicks show in your website analytics</span></label>
           <label className="muted small">Send at (your local time). Leave empty to keep as a draft.<LocalTimeField name="scheduled_at" defaultIso={c.scheduled_at} /></label>
           <SubmitButton pending="Saving…">Save</SubmitButton>
         </form>
@@ -92,6 +94,9 @@ export default async function CampaignReport({ params, searchParams }: { params:
       }
     }
   }
+  const clickLinks = await linkClicks(db, c.id);
+  const { data: revRows } = await db.from('revenue_events').select('amount').eq('campaign_id', c.id);
+  const revenue = (revRows ?? []).reduce((t, r) => t + Number(r.amount), 0);
   const topLinks = [...links.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
 
   return (
@@ -109,6 +114,7 @@ export default async function CampaignReport({ params, searchParams }: { params:
         <div className="stat"><span className="muted">Click-to-open</span><b>{pct(Number(st.clicked), Number(st.opened))}</b></div>
         <div className="stat"><span className="muted">Bounced</span><b>{pct(Number(st.bounced), sent)}</b></div>
         <div className="stat"><span className="muted">Spam complaints</span><b>{pct(Number(st.complained), sent)}</b></div>
+        <div className="stat"><span className="muted">Revenue</span><b>{new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(revenue)}</b><span className="muted small">{(revRows ?? []).length} orders</span></div>
       </div>
       <p className="muted small">Open rates are estimates: some mail apps (e.g. Apple Mail Privacy Protection) load images automatically, which inflates opens. Clicks are the more reliable signal.</p>
 
@@ -117,6 +123,11 @@ export default async function CampaignReport({ params, searchParams }: { params:
         {topLinks.map(([u, n]) => <div key={u} className="row" style={{ padding: '4px 0' }}><span style={{ overflowWrap: 'anywhere' }}>{u}</span><strong>{n}</strong></div>)}
         {!topLinks.length && <p className="muted">No clicks yet.</p>}
       </div>
+
+      <h2>Click map</h2>
+      <p className="muted small">Your email with the number of people who clicked each link shown next to it.</p>
+      <div className="card"><EmailPreview html={clickMapHtml(c.html, clickLinks, delivered)} /></div>
+      <p><a href={`/b/${params.slug}/campaigns/${c.id}/export`}><button type="button" className="ghost">Download recipients CSV</button></a></p>
 
       <h2>Recent activity</h2>
       <div className="card"><table>
