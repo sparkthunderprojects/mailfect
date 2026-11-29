@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { myRole } from '@/lib/auth';
 
-export default async function Audit({ params }: { params: { slug: string } }) {
+export default async function Audit(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

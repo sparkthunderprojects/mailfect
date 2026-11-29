@@ -7,7 +7,11 @@ import { fmt } from '@/lib/utils';
 
 const RANGES = [7, 30, 90] as const;
 
-export default async function Analytics({ params, searchParams }: { params: { slug: string }; searchParams: { days?: string } }) {
+export default async function Analytics(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ days?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const days = RANGES.includes(Number(searchParams.days) as any) ? Number(searchParams.days) : 30;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name').eq('slug', params.slug).maybeSingle();

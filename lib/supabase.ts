@@ -15,15 +15,17 @@ export function admin() {
 
 // Session client for the dashboard: acts as the signed-in user, RLS applies.
 export function sessionClient() {
-  const store = cookies();
+  // Calling cookies() here (not awaiting yet) marks the page dynamic, as before.
+  const jar = cookies();
   return createServerClient(
     env('NEXT_PUBLIC_SUPABASE_URL'),
     env('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
     {
       cookies: {
-        getAll: () => store.getAll(),
-        setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
+        getAll: async () => (await jar).getAll(),
+        setAll: async (list: { name: string; value: string; options: CookieOptions }[]) => {
           try {
+            const store = await jar;
             list.forEach(({ name, value, options }) => store.set(name, value, options));
           } catch {
             /* called from a Server Component; middleware refreshes the session */

@@ -4,7 +4,8 @@ import { myRole } from '@/lib/auth';
 import { SubmitButton } from '@/components/submit-button';
 import { setWebPublic } from '@/app/social-actions';
 
-export default async function Social({ params }: { params: { slug: string } }) {
+export default async function Social(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
@@ -22,7 +23,8 @@ export default async function Social({ params }: { params: { slug: string } }) {
           <tr key={c.id}><td>{c.name}<div className="muted small">{c.sent_at?.slice(0, 10)}</div></td>
             <td>{c.web_public ? <a href={url} target="_blank" rel="noreferrer">Public ↗</a> : <span className="muted">Private</span>}{isAdmin && <form action={setWebPublic.bind(null, brand.id, params.slug, c.id, !c.web_public)}><SubmitButton pending="…" className="ghost">{c.web_public ? 'Make private' : 'Make public'}</SubmitButton></form>}</td>
             <td>{c.web_public ? <span className="small">
-              <a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noreferrer">Facebook</a> · <a href={`https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(c.subject.replace(/\{\{.*?\}\}/g, '').trim())}`} target="_blank" rel="noreferrer">X</a> · <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`} target="_blank" rel="noreferrer">LinkedIn</a> · <a href={`https://wa.me/?text=${enc(url)}`} target="_blank" rel="noreferrer">WhatsApp</a></span> : <span className="muted small">—</span>}</td></tr>); })}
+              <a href={`https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`} target="_blank" rel="noreferrer">Facebook</a> · <a href={`https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(c.subject.replace(/\{\{.*?\}\}/g, '').trim())}`} target="_blank" rel="noreferrer">X</a> · <a href={`https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`} target="_blank" rel="noreferrer">LinkedIn</a> · <a href={`https://wa.me/?text=${enc(url)}`} target="_blank" rel="noreferrer">WhatsApp</a></span> : <span className="muted small">—</span>}</td></tr>
+        ); })}
       </tbody></table>{!(camps ?? []).length && <p className="muted">Send a campaign first.</p>}</div>
 
       <h2>Reach your subscribers with ads</h2>

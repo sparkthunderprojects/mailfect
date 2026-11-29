@@ -4,7 +4,8 @@ import { EmailBuilder } from '@/components/email-builder';
 import { STARTERS } from '@/lib/starters';
 import type { Design } from '@/lib/builder';
 
-export default async function TemplateDesign({ params }: { params: { slug: string; id: string } }) {
+export default async function TemplateDesign(props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, brand_kit').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

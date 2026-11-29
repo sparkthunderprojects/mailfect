@@ -11,12 +11,14 @@ import { ContactsMock, EmailMock, FlowMock, StatsMock } from '@/components/site/
 const MOCKS = { campaigns: <EmailMock />, automations: <FlowMock />, analytics: <StatsMock />, contacts: <ContactsMock /> } as const;
 
 export function generateStaticParams() { return FEATURES.map((f) => ({ slug: f.slug })); }
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const f = FEATURES.find((x) => x.slug === params.slug);
   return f ? { title: `${f.title} — ${SITE.name}`, description: f.lead } : {};
 }
 
-export default async function FeaturePage({ params }: { params: { slug: string } }) {
+export default async function FeaturePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const i = FEATURES.findIndex((x) => x.slug === params.slug);
   if (i < 0) notFound();
   const f = FEATURES[i];

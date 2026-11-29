@@ -5,7 +5,8 @@ import { createJourney, installPreset } from '@/app/journey-actions';
 import { PRESETS } from '@/lib/journey-presets';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Journeys({ params }: { params: { slug: string } }) {
+export default async function Journeys(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

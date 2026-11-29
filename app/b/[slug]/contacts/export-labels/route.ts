@@ -3,7 +3,8 @@ import { sessionClient } from '@/lib/supabase';
 import { csvCell } from '@/lib/csv';
 
 const F = ['address_line1', 'address_line2', 'city', 'region', 'postcode', 'country'];
-export async function GET(_: Request, { params }: { params: { slug: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return new NextResponse('Unauthorized', { status: 401 });

@@ -9,10 +9,14 @@ const MSG: Record<string, string> = {
   empty: 'That file has no rows.', noemail: 'No "email" column found in the header row.',
 };
 
-export default async function Contacts({ params, searchParams }: {
-  params: { slug: string };
-  searchParams: { tagged?: string; q?: string; tag?: string; status?: string; page?: string; import?: string; n?: string; bad?: string };
-}) {
+export default async function Contacts(
+  props: {
+    params: Promise<{ slug: string }>;
+    searchParams: Promise<{ tagged?: string; q?: string; tag?: string; status?: string; page?: string; import?: string; n?: string; bad?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

@@ -3,7 +3,8 @@ import { createHash } from 'crypto';
 import { sessionClient } from '@/lib/supabase';
 
 // Meta Custom Audiences and Google Customer Match both accept SHA-256 of the trimmed, lowercased email.
-export async function GET(_: Request, { params }: { params: { slug: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return new NextResponse('Unauthorized', { status: 401 });

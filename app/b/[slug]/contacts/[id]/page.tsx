@@ -6,7 +6,11 @@ import { SubmitButton } from '@/components/submit-button';
 
 const ev: Record<string, string> = { 'email.delivered': 'Delivered', 'email.opened': 'Opened', 'email.clicked': 'Clicked', 'email.bounced': 'Bounced', 'email.complained': 'Marked as spam' };
 
-export default async function ContactProfile({ params, searchParams }: { params: { slug: string; id: string }; searchParams: { saved?: string } }) {
+export default async function ContactProfile(
+  props: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ saved?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

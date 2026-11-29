@@ -4,7 +4,11 @@ import { SubmitButton } from '@/components/submit-button';
 import { sendSmsCampaign } from '@/app/sms-actions';
 import { smsConfigured } from '@/lib/sms';
 
-export default async function Sms({ params, searchParams }: { params: { slug: string }; searchParams: { err?: string; test?: string; sent?: string; failed?: string } }) {
+export default async function Sms(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ err?: string; test?: string; sent?: string; failed?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

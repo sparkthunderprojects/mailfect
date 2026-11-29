@@ -6,7 +6,11 @@ import { inviteMember, revokeInvite, changeRole, removeMember } from '@/app/team
 
 const DESC = { admin: 'Everything, including team, billing, API keys and integrations', editor: 'Create and send campaigns, manage contacts', viewer: 'Read-only: sees everything, changes nothing' };
 
-export default async function Team({ params, searchParams }: { params: { slug: string }; searchParams: { err?: string; saved?: string; link?: string; mailed?: string } }) {
+export default async function Team(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ err?: string; saved?: string; link?: string; mailed?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

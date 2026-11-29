@@ -4,7 +4,11 @@ import { sessionClient } from '@/lib/supabase';
 import { createSurvey } from '@/app/growth-actions';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Surveys({ params, searchParams }: { params: { slug: string }; searchParams: { err?: string } }) {
+export default async function Surveys(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ err?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

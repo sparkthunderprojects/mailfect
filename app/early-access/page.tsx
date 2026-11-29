@@ -19,7 +19,8 @@ async function join(form: FormData) {
   redirect('/early-access?joined=1');
 }
 
-export default async function EarlyAccess({ searchParams }: { searchParams: { joined?: string; error?: string } }) {
+export default async function EarlyAccess(props: { searchParams: Promise<{ joined?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
   let signedIn = false;
   try { signedIn = !!(await sessionClient().auth.getUser()).data.user; } catch {}
   return (

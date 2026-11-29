@@ -3,7 +3,8 @@ import { sessionClient } from '@/lib/supabase';
 import { csvCell } from '@/lib/csv';
 import { campaignRows, cell, COLS, DEFAULT_COLS, type ColKey } from '@/lib/reports';
 
-export async function GET(req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return new NextResponse('Unauthorized', { status: 401 });

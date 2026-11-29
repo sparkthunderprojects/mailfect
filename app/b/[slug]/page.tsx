@@ -10,7 +10,8 @@ import { Onboarding } from '@/components/onboarding';
 
 const tone: Record<string, string> = { delivered: 'text-success', sent: 'text-ink-2', bounced: 'text-danger', complained: 'text-danger', failed: 'text-danger', sending: 'text-warning', draft: 'text-ink-2' };
 
-export default async function Dashboard({ params }: { params: { slug: string } }) {
+export default async function Dashboard(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name, from_name, from_email, physical_address').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

@@ -5,7 +5,11 @@ import { saveBrandKit } from '@/app/builder-actions';
 import { ApiKeyForm } from '../api-key-form';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Settings({ params, searchParams }: { params: { slug: string }; searchParams: { saved?: string; kit?: string } }) {
+export default async function Settings(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ saved?: string; kit?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('*').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

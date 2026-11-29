@@ -23,13 +23,15 @@ async function unsubscribe(token: string) {
 // GET shows a confirm button (so email scanners that prefetch links don't
 // unsubscribe people by accident). POST performs it, which also serves the
 // RFC 8058 one-click List-Unsubscribe-Post header.
-export async function GET(_: Request, { params }: { params: { token: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   if (!verifyUnsubscribe(params.token)) return page('<h2>Link not valid</h2>');
   return page(`<h2>Unsubscribe?</h2><p>You'll stop receiving marketing emails from us.</p>
 <form method="post"><button style="padding:10px 20px;font-size:16px;cursor:pointer">Yes, unsubscribe me</button></form>`);
 }
 
-export async function POST(_: Request, { params }: { params: { token: string } }) {
+export async function POST(_: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   return (await unsubscribe(params.token))
     ? page("<h2>You're unsubscribed</h2><p>You won't receive any more marketing emails.</p>")
     : page('<h2>Link not valid</h2>');

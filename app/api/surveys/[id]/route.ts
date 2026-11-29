@@ -5,7 +5,8 @@ import { throttled } from '@/lib/forms';
 const page = (msg: string, status = 200) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Survey</title><body style="font:18px Arial,sans-serif;max-width:520px;margin:18vh auto;padding:0 20px;text-align:center">${msg}</body>`, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown';
   if (throttled(ip, 20)) return page('Too many submissions. Please try again in a minute.', 429);
   const form = await req.formData();

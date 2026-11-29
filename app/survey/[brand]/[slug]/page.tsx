@@ -4,7 +4,11 @@ import { admin } from '@/lib/supabase';
 export const dynamic = 'force-dynamic';
 type Q = { id: string; type: 'choice' | 'rating' | 'text'; label: string; options?: string[] };
 
-export default async function SurveyPage({ params, searchParams }: { params: { brand: string; slug: string }; searchParams: { c?: string } }) {
+export default async function SurveyPage(
+  props: { params: Promise<{ brand: string; slug: string }>; searchParams: Promise<{ c?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = admin();
   const { data: brand } = await db.from('brands').select('id, name, brand_kit').eq('slug', params.brand).maybeSingle();
   if (!brand) notFound();

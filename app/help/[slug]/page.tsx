@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ARTICLES } from '@/lib/help';
 
-export default function HelpArticle({ params }: { params: { slug: string } }) {
+export default async function HelpArticle(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const a = ARTICLES.find((x) => x.slug === params.slug);
   if (!a) notFound();
   const bullets = a.body.filter((p) => p.startsWith('• '));

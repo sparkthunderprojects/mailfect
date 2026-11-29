@@ -5,7 +5,11 @@ import { SubmitButton } from '@/components/submit-button';
 import { addWebhook, deleteWebhook, toggleWebhook, testWebhook, addShop, deleteShop } from '@/app/integration-actions';
 import { EVENTS, newSecret } from '@/lib/webhooks';
 
-export default async function Integrations({ params, searchParams }: { params: { slug: string }; searchParams: { saved?: string; err?: string; ping?: string } }) {
+export default async function Integrations(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ saved?: string; err?: string; ping?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

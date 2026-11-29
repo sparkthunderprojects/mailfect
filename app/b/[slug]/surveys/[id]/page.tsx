@@ -8,7 +8,8 @@ import { SubmitButton } from '@/components/submit-button';
 
 type Q = { id: string; type: 'choice' | 'rating' | 'text'; label: string; options?: string[] };
 
-export default async function SurveyAdmin({ params }: { params: { slug: string; id: string } }) {
+export default async function SurveyAdmin(props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

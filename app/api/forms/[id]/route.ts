@@ -6,7 +6,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 export const OPTIONS = () => new Response(null, { status: 204, headers: CORS });
 
 // Public endpoint behind every sign-up form. Accepts JSON or a normal HTML form post.
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown';
   if (throttled(ip)) return NextResponse.json({ ok: false, error: 'Too many attempts. Please wait a minute.' }, { status: 429, headers: CORS });
   const ct = req.headers.get('content-type') ?? '';

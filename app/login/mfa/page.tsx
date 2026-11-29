@@ -1,6 +1,7 @@
 import { verifyLoginMfa } from '@/app/account-actions';
 
-export default function LoginMfa({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginMfa(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <main className="mx-auto max-w-sm p-6" style={{ paddingTop: '15vh' }}>
       <h1>Two-factor code</h1>

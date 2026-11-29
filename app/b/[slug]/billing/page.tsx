@@ -7,7 +7,11 @@ import { startCheckout, openPortal } from '@/app/billing-actions';
 
 const lim = (n: number) => (n === Infinity ? 'Unlimited' : n.toLocaleString());
 
-export default async function Billing({ params, searchParams }: { params: { slug: string }; searchParams: { err?: string; saved?: string } }) {
+export default async function Billing(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ err?: string; saved?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name, plan, plan_status, stripe_customer_id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

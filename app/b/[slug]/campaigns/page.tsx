@@ -6,7 +6,11 @@ import { SubmitButton } from '@/components/submit-button';
 import { startCampaignFromStarter } from '@/app/builder-actions';
 import { STARTERS } from '@/lib/starters';
 
-export default async function Campaigns({ params, searchParams }: { params: { slug: string }; searchParams: { test?: string } }) {
+export default async function Campaigns(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ test?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

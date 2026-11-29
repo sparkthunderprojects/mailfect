@@ -7,7 +7,11 @@ const MSG: Record<string, string> = {
   short: 'Choose a password of at least 10 characters.', exists: 'An account with this email already exists. Sign in first, then open this link again.', signin: 'Account created, but sign-in failed. Try signing in.',
 };
 
-export default async function Invite({ params, searchParams }: { params: { token: string }; searchParams: { err?: string } }) {
+export default async function Invite(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ err?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { data: inv } = await admin().from('brand_invites').select('email, role, brand_id').eq('token_hash', hashKey(params.token)).is('accepted_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
   const wrap = (c: React.ReactNode) => <main className="mx-auto max-w-md p-6" style={{ paddingTop: '12vh' }}>{c}</main>;
   if (!inv) return wrap(<><h1>Invitation not valid</h1><p className="muted">It may have expired or already been used. Ask for a new one.</p></>);

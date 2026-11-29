@@ -3,7 +3,13 @@ import { sessionClient } from '@/lib/supabase';
 import { signOut } from '@/app/actions';
 import { Shell } from '@/components/shell';
 
-export default async function BrandLayout({ children, params }: { children: React.ReactNode; params: { slug: string } }) {
+export default async function BrandLayout(props: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const db = sessionClient();
   const [{ data: brand }, { data: u }] = await Promise.all([
     db.from('brands').select('name, slug, from_email').eq('slug', params.slug).maybeSingle(),

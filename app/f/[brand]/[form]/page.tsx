@@ -5,7 +5,11 @@ import { PublicForm } from '@/components/public-form';
 export const dynamic = 'force-dynamic';
 
 // Hosted sign-up form. Also what the embed iframe and pop-up load.
-export default async function HostedForm({ params, searchParams }: { params: { brand: string; form: string }; searchParams: { popup?: string } }) {
+export default async function HostedForm(
+  props: { params: Promise<{ brand: string; form: string }>; searchParams: Promise<{ popup?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = admin();
   const { data: brand } = await db.from('brands').select('id, name, brand_kit').eq('slug', params.brand).maybeSingle();
   if (!brand) notFound();

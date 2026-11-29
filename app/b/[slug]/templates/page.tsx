@@ -6,7 +6,8 @@ import { startTemplateFromStarter, campaignFromTemplate } from '@/app/builder-ac
 import { STARTERS } from '@/lib/starters';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Templates({ params }: { params: { slug: string } }) {
+export default async function Templates(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

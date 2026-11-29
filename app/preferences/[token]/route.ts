@@ -6,7 +6,8 @@ const page = (body: string) => new Response(
   `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Email preferences</title><body style="font:16px Arial,sans-serif;max-width:480px;margin:10vh auto;padding:0 20px">${body}</body>`,
   { headers: { 'content-type': 'text/html; charset=utf-8' } });
 
-export async function GET(_: Request, { params }: { params: { token: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const id = verifyUnsubscribe(params.token);
   if (!id) return page('<h2>Link not valid</h2>');
   const db = admin();
@@ -24,7 +25,8 @@ export async function GET(_: Request, { params }: { params: { token: string } })
 <button name="do" value="unsub" style="padding:10px 20px;font-size:16px;cursor:pointer;margin-top:12px;margin-left:8px;background:#fff;border:1px solid #ccc">Unsubscribe from everything</button></form>`);
 }
 
-export async function POST(req: Request, { params }: { params: { token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const id = verifyUnsubscribe(params.token);
   if (!id) return page('<h2>Link not valid</h2>');
   const db = admin();

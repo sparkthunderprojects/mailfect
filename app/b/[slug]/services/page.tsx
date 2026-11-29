@@ -4,7 +4,8 @@ import { sessionClient } from '@/lib/supabase';
 const has = (...n: string[]) => n.every((k) => !!process.env[k]);
 type Svc = { name: string; unlocks: string; on: boolean; steps: string[]; cost: string };
 
-export default async function Services({ params }: { params: { slug: string } }) {
+export default async function Services(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

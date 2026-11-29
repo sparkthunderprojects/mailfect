@@ -9,7 +9,8 @@ const ICON: Record<string, string> = { pass: '✅', good: '✅', warn: '⚠️',
 const pct = (n: number, d: number) => (d ? (n / d) * 100 : 0);
 const f = (n: number) => `${n.toFixed(n < 1 && n > 0 ? 2 : 1)}%`;
 
-export default async function Deliverability({ params }: { params: { slug: string } }) {
+export default async function Deliverability(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name, from_email, sending_domain').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

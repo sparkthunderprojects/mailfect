@@ -4,7 +4,8 @@ import { deleteMedia } from '@/app/builder-actions';
 import { MediaUploader } from '@/components/media-uploader';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function MediaPage({ params }: { params: { slug: string } }) {
+export default async function MediaPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

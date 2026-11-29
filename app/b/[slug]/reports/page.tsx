@@ -11,7 +11,9 @@ const TABS = [['compare', 'Compare campaigns'], ['growth', 'Audience growth'], [
 type SP = { tab?: string; ids?: string | string[]; days?: string; report?: string; cols?: string | string[]; saved?: string; err?: string };
 const money = (n: number, c = 'GBP') => new Intl.NumberFormat('en-GB', { style: 'currency', currency: c }).format(n);
 
-export default async function Reports({ params, searchParams }: { params: { slug: string }; searchParams: SP }) {
+export default async function Reports(props: { params: Promise<{ slug: string }>; searchParams: Promise<SP> }) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const tab = TABS.some(([k]) => k === searchParams.tab) ? searchParams.tab! : 'compare';
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, name').eq('slug', params.slug).maybeSingle();

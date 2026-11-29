@@ -5,7 +5,11 @@ import { optionalEnv } from '@/lib/env';
 import { createPage, setPageStatus, makeHome, deletePage } from '@/app/growth-actions';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Pages({ params, searchParams }: { params: { slug: string }; searchParams: { err?: string } }) {
+export default async function Pages(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ err?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

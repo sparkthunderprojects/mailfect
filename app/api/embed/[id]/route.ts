@@ -4,7 +4,8 @@ import { optionalEnv } from '@/lib/env';
 // <script src=".../api/embed/FORM_ID" async> shows the form as a pop-up after the configured delay
 // (or when the mouse leaves the page), once per visitor per day. Add data-mode="inline" and a
 // <div data-mailfect-form> to place it in the page instead.
-export async function GET(req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const db = admin();
   const { data: f } = await db.from('forms').select('id, slug, status, popup_delay_seconds, brands(slug)').eq('id', params.id).maybeSingle();
   const headers = { 'content-type': 'application/javascript; charset=utf-8', 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' };

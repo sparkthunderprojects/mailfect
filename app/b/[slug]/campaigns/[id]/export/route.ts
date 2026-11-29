@@ -3,7 +3,8 @@ import { sessionClient } from '@/lib/supabase';
 import { csvCell } from '@/lib/csv';
 
 // One row per recipient: delivery status plus opens and clicks.
-export async function GET(_req: Request, { params }: { params: { slug: string; id: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ slug: string; id: string }> }) {
+  const params = await props.params;
   const db = sessionClient();
   const { data: { user } } = await db.auth.getUser();
   if (!user) return new NextResponse('Unauthorized', { status: 401 });

@@ -16,14 +16,15 @@ const str = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String
 // Shopify:     Notifications > Webhooks (or a custom app): customers/create, customers/update, orders/paid or orders/create
 // WooCommerce: WooCommerce > Settings > Advanced > Webhooks: Customer created, Order created / updated
 // The URL's token picks the integration; the signature proves the request really came from the shop.
-export async function POST(req: Request, { params }: { params: { kind: string; token: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ kind: string; token: string }> }) {
+  const params = await props.params;
   const db = admin();
   const { data: i } = await db.from('shop_integrations').select('*').eq('token', params.token).eq('kind', params.kind).maybeSingle();
   if (!i) return NextResponse.json({ error: 'not found' }, { status: 404 });
   const raw = await req.text();
   const sig = i.kind === 'shopify' ? req.headers.get('x-shopify-hmac-sha256') : req.headers.get('x-wc-webhook-signature');
   if (!validSig(i.secret, raw, sig)) return NextResponse.json({ error: 'bad signature' }, { status: 401 });
-  let p: any; try { p = JSON.parse(raw); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
+  let p: any;try { p = JSON.parse(raw); } catch { return NextResponse.json({ error: 'bad json' }, { status: 400 }); }
   await db.from('shop_integrations').update({ last_event_at: new Date().toISOString() }).eq('id', i.id);
 
   const sub = (email: string, first: string, last: string) => upsertSubscriber(db, i.brand_id, { email, first_name: first, last_name: last, source: i.kind, tags: i.tag ? [i.tag] : [], list_id: i.list_id });

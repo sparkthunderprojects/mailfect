@@ -6,7 +6,11 @@ import { JourneyEditor } from '@/components/journey-editor';
 import { SubmitButton } from '@/components/submit-button';
 import type { Step } from '@/lib/journeys';
 
-export default async function JourneyPage({ params, searchParams }: { params: { slug: string; id: string }; searchParams: { enrolled?: string } }) {
+export default async function JourneyPage(
+  props: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ enrolled?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

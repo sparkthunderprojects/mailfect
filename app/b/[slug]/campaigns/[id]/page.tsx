@@ -12,7 +12,11 @@ import { aiConfigured } from '@/lib/ai';
 
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—');
 
-export default async function CampaignReport({ params, searchParams }: { params: { slug: string; id: string }; searchParams: { saved?: string; err?: string; test?: string } }) {
+export default async function CampaignReport(
+  props: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<{ saved?: string; err?: string; test?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id, from_email, physical_address').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();

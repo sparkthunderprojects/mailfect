@@ -17,13 +17,14 @@ async function login(form: FormData) {
 
 async function google() {
   'use server';
-  const h = headers();
+  const h = await headers();
   const origin = (process.env['NEXT_PUBLIC_APP_URL'] ?? `https://${h.get('host')}`).replace(/\/$/, '');
   const { data } = await sessionClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}/auth/callback`, skipBrowserRedirect: true } });
   redirect(data?.url ?? '/login?error=sso');
 }
 
-export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginPage(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="v-aurora hidden flex-col justify-between bg-[#090B11] p-12 text-white lg:flex">

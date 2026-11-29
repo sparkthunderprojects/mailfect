@@ -3,7 +3,8 @@ import { sessionClient } from '@/lib/supabase';
 import { changePassword, disableMfa } from '@/app/account-actions';
 import { MfaSetup } from '@/components/mfa-setup';
 
-export default async function Account({ searchParams }: { searchParams: { err?: string; saved?: string } }) {
+export default async function Account(props: { searchParams: Promise<{ err?: string; saved?: string }> }) {
+  const searchParams = await props.searchParams;
   const s = sessionClient();
   const { data: { user } } = await s.auth.getUser();
   const { data: f } = await s.auth.mfa.listFactors();

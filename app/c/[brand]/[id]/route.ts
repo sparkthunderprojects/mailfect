@@ -3,7 +3,8 @@ import { merge } from '@/lib/render';
 
 
 // Public "view in your browser" copy of a sent campaign. Only campaigns an admin switched to public are visible.
-export async function GET(_: Request, { params }: { params: { brand: string; id: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ brand: string; id: string }> }) {
+  const params = await props.params;
   const db = admin();
   const { data: b } = await db.from('brands').select('id, name').eq('slug', params.brand).maybeSingle();
   if (!b || !/^[0-9a-f-]{36}$/.test(params.id)) return new Response('Not found', { status: 404 });

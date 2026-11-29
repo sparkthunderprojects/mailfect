@@ -5,7 +5,11 @@ import { createSegment, deleteSegment } from '@/app/actions';
 import { resolveSegment, RULE_LABELS, type Rule, type RuleType } from '@/lib/segments';
 import { SubmitButton } from '@/components/submit-button';
 
-export default async function Segments({ params, searchParams }: { params: { slug: string }; searchParams: { saved?: string; error?: string } }) {
+export default async function Segments(
+  props: { params: Promise<{ slug: string }>; searchParams: Promise<{ saved?: string; error?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
