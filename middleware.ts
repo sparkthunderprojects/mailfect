@@ -22,9 +22,15 @@ export async function middleware(req: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const p = req.nextUrl.pathname;
-  const PUBLIC = ['/', '/login', '/pricing', '/features', '/early-access', '/how-it-works', '/developers'];
-  if (!user && !PUBLIC.includes(p) && !p.startsWith('/features/')) {
+  const PUBLIC = ['/', '/login', '/pricing', '/features', '/early-access', '/how-it-works', '/developers', '/help'];
+  const open = PUBLIC.includes(p) || p.startsWith('/features/') || p.startsWith('/help/') || p.startsWith('/invite/');
+  if (!user && !open) {
     return NextResponse.redirect(new URL('/login', req.url));
+  }
+  // Signed in with a password but the account has 2FA: finish the second step before anything private.
+  if (user && !open && p !== '/login/mfa') {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return NextResponse.redirect(new URL('/login/mfa', req.url));
   }
   return res;
 }

@@ -116,6 +116,11 @@ export function Shell({ brand, email, signOut, children }: { brand: { name: stri
                     <div className="px-2.5 py-2"><div className="text-[11px] text-ink-3">Signed in as</div><div className="truncate text-[13px] font-medium text-ink-1">{email}</div></div>
                     <div className="my-1 h-px bg-line" />
                     <Link href={`/b/${brand.slug}/settings`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Settings size={15} /> Brand settings</Link>
+                    <Link href={`/b/${brand.slug}/team`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Users size={15} /> Team</Link>
+                    <Link href={`/b/${brand.slug}/billing`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><FileText size={15} /> Billing & plan</Link>
+                    <Link href={`/b/${brand.slug}/audit`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ListChecks size={15} /> Audit log</Link>
+                    <Link href="/account" className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Settings size={15} /> Account & security</Link>
+                    <Link href="/help" className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ClipboardList size={15} /> Help centre</Link>
                     <Link href="/brands" className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ArrowLeftRight size={15} /> Switch brand</Link>
                     <form action={signOut}><button className="!flex !h-auto w-full !justify-start !gap-2 !rounded-sm !bg-transparent !px-2.5 !py-2 !text-[13px] !font-normal !text-ink-1 hover:!bg-surface-2"><LogOut size={15} /> Sign out</button></form>
                   </motion.div>

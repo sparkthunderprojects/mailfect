@@ -6,12 +6,13 @@ import { KpiTile } from '@/components/kpi-tile';
 import { EngagementChart, type DayRow } from '@/components/engagement-chart';
 import { Donut } from '@/components/donut';
 import { fmt } from '@/lib/utils';
+import { Onboarding } from '@/components/onboarding';
 
 const tone: Record<string, string> = { delivered: 'text-success', sent: 'text-ink-2', bounced: 'text-danger', complained: 'text-danger', failed: 'text-danger', sending: 'text-warning', draft: 'text-ink-2' };
 
 export default async function Dashboard({ params }: { params: { slug: string } }) {
   const db = sessionClient();
-  const { data: brand } = await db.from('brands').select('id, name, from_name, from_email').eq('slug', params.slug).maybeSingle();
+  const { data: brand } = await db.from('brands').select('id, name, from_name, from_email, physical_address').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
   const b = brand.id;
   const since = new Date(Date.now() - 29 * 864e5);
@@ -43,6 +44,7 @@ export default async function Dashboard({ params }: { params: { slug: string } }
 
   return (
     <div className="space-y-5">
+      <Onboarding db={db} brand={brand} slug={params.slug} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1>{brand.name}</h1>

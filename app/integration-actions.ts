@@ -9,7 +9,7 @@ import { EVENTS, newSecret, pingEndpoint, safeWebhookUrl } from '@/lib/webhooks'
 const back = (slug: string, q = '') => `/b/${slug}/integrations${q}`;
 
 export async function addWebhook(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'webhook.add' });
   const url = safeWebhookUrl(String(form.get('url') ?? ''));
   if (!url) redirect(back(slug, `?err=${encodeURIComponent('Use a public https:// address (not localhost or a private IP).')}`));
   const events = form.getAll('events').map(String).filter((e) => (EVENTS as readonly string[]).includes(e));
@@ -19,21 +19,21 @@ export async function addWebhook(brandId: string, slug: string, form: FormData) 
 }
 
 export async function deleteWebhook(brandId: string, slug: string, id: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'webhook.delete' });
   await admin().from('webhook_endpoints').delete().eq('id', id).eq('brand_id', brandId);
   revalidatePath(back(slug));
   redirect(back(slug));
 }
 
 export async function toggleWebhook(brandId: string, slug: string, id: string, active: boolean) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'webhook.toggle' });
   await admin().from('webhook_endpoints').update({ active }).eq('id', id).eq('brand_id', brandId);
   revalidatePath(back(slug));
   redirect(back(slug));
 }
 
 export async function testWebhook(brandId: string, slug: string, id: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'webhook.test' });
   const { data: ep } = await admin().from('webhook_endpoints').select('id, brand_id, url, secret').eq('id', id).eq('brand_id', brandId).maybeSingle();
   if (!ep) redirect(back(slug));
   const r = await pingEndpoint(ep!);
@@ -42,7 +42,7 @@ export async function testWebhook(brandId: string, slug: string, id: string) {
 }
 
 export async function addShop(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'shop.connect' });
   const kind = String(form.get('kind'));
   if (kind !== 'shopify' && kind !== 'woocommerce') redirect(back(slug));
   const secret = String(form.get('secret') ?? '').trim();
@@ -57,7 +57,7 @@ export async function addShop(brandId: string, slug: string, form: FormData) {
 }
 
 export async function deleteShop(brandId: string, slug: string, id: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'shop.remove' });
   await admin().from('shop_integrations').delete().eq('id', id).eq('brand_id', brandId);
   revalidatePath(back(slug));
   redirect(back(slug));

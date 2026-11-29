@@ -8,17 +8,7 @@ import { sendToContact, sendTest, type Brand, type Contact } from '@/lib/send';
 import { resolveSegment, type Rule, type RuleType } from '@/lib/segments';
 import { runCampaign } from '@/lib/campaign-send';
 import { enrollContact } from '@/lib/journeys';
-
-// Every action re-checks that the signed-in user belongs to the brand;
-// the service-role client is only used after that check passes.
-async function requireMember(brandId: string) {
-  const s = sessionClient();
-  const { data: { user } } = await s.auth.getUser();
-  if (!user) redirect('/login');
-  const { data } = await s.from('brand_members').select('brand_id').eq('brand_id', brandId).eq('user_id', user.id).maybeSingle();
-  if (!data) throw new Error('Not a member of this brand');
-  return user;
-}
+import { requireMember } from '@/lib/auth';
 
 export async function signOut() {
   await sessionClient().auth.signOut();
@@ -80,7 +70,7 @@ export async function saveAutomation(brandId: string, slug: string, form: FormDa
 }
 
 export async function createApiKey(brandId: string, _prev: { key?: string }, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'apikey.create' });
   const { key, hash, prefix } = newApiKey();
   await admin().from('brand_api_keys').insert({
     brand_id: brandId, label: String(form.get('label') || 'default').trim(), key_hash: hash, key_prefix: prefix,
@@ -112,7 +102,7 @@ export async function createList(brandId: string, slug: string, form: FormData) 
 // Sends the campaign now (batch API; A/B campaigns send their two test groups first).
 // A campaign can only be claimed once, so double-clicks cannot double-send.
 export async function sendCampaign(brandId: string, slug: string, campaignId: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { audit: 'campaign.send' });
   const r = await runCampaign(admin(), campaignId);
   revalidatePath(`/b/${slug}`);
   if (!r.ok && r.error) redirect(`/b/${slug}/campaigns/${campaignId}?err=${encodeURIComponent(r.error)}`);
@@ -165,7 +155,7 @@ export async function resendToNonOpeners(brandId: string, slug: string, campaign
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export async function importContacts(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { audit: 'contacts.import' });
   const { parseCsv } = await import('@/lib/csv');
   if (form.get('consent') !== 'on') redirect(`/b/${slug}/contacts?import=consent`);
   const file = form.get('file');
@@ -226,13 +216,13 @@ export async function importContacts(brandId: string, slug: string, form: FormDa
 }
 
 export async function deleteContact(brandId: string, slug: string, contactId: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { audit: 'contact.delete' });
   await admin().from('contacts').delete().eq('id', contactId).eq('brand_id', brandId);
   revalidatePath(`/b/${slug}/contacts`);
 }
 
 export async function updateBrand(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'brand.update' });
   const v = (k: string) => String(form.get(k) ?? '').trim();
   const fromEmail = v('from_email').toLowerCase();
   if (!v('from_name') || !EMAIL_RE.test(fromEmail)) return;
@@ -301,7 +291,7 @@ export async function createSegment(brandId: string, slug: string, form: FormDat
 }
 
 export async function deleteSegment(brandId: string, slug: string, segmentId: string) {
-  await requireMember(brandId);
+  await requireMember(brandId, { audit: 'segment.delete' });
   await admin().from('segments').delete().eq('id', segmentId).eq('brand_id', brandId);
   revalidatePath(`/b/${slug}/segments`);
 }

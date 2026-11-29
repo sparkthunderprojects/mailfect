@@ -9,6 +9,8 @@ async function login(form: FormData) {
     password: String(form.get('password') ?? ''),
   });
   if (error) redirect('/login?error=1');
+  const { data: aal } = await sessionClient().auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') redirect('/login/mfa');
   redirect('/brands');
 }
 

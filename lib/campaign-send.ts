@@ -7,6 +7,7 @@ import { applyConditions } from './builder';
 import { expandRss } from './rss';
 import { addUtm } from './utm';
 import { emit } from './webhooks';
+import { sendLimitError } from './billing';
 import { resolveSegment, type Rule } from './segments';
 
 type Campaign = {
@@ -120,6 +121,8 @@ export async function runCampaign(db: SupabaseClient, campaignId: string): Promi
 
   const audience = await audienceFor(db, camp);
   if (!audience.length) return fail('No subscribed contacts match this audience.');
+  const over = await sendLimitError(db, camp.brand_id, audience.length);
+  if (over) return fail(over);
 
   if (isAb(camp) && audience.length >= 4) {
     const shuffled = [...audience].sort((a, b) => (a.id < b.id ? -1 : 1));

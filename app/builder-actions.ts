@@ -64,7 +64,7 @@ export async function campaignFromTemplate(brandId: string, slug: string, templa
 }
 
 export async function saveBrandKit(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { role: 'admin', audit: 'brandkit.update' });
   const v = (k: string) => String(form.get(k) ?? '').trim();
   const kit: Kit = { logo_url: v('logo_url'), primary: v('primary'), text: v('text'), bg: v('bg'), font: v('font'), radius: Number(v('radius')) || 6 };
   await admin().from('brands').update({ brand_kit: kit }).eq('id', brandId);

@@ -7,7 +7,7 @@ import { recordRevenue } from '@/lib/revenue';
 import { COLS, type ColKey } from '@/lib/reports';
 
 export async function recordSale(brandId: string, slug: string, form: FormData) {
-  await requireMember(brandId);
+  await requireMember(brandId, { audit: 'revenue.record' });
   const r = await recordRevenue(admin(), brandId, {
     email: String(form.get('email') ?? ''), amount: Number(form.get('amount')), currency: String(form.get('currency') || 'GBP'),
     order_ref: String(form.get('order_ref') ?? '').trim() || null,
