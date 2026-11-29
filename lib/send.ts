@@ -5,6 +5,7 @@ import { signUnsubscribe, signConfirm } from './tokens';
 import { applyConditions } from './builder';
 import { expandRss } from './rss';
 import { env, optionalEnv } from './env';
+import { kitForBrand, emailCard, button, esc } from './email-brand';
 
 export type Brand = {
   id: string; name: string; from_name: string; from_email: string;
@@ -106,8 +107,14 @@ export async function sendTest(a: { brand: Brand; to: string; subject: string; h
 // Double opt-in: a plain transactional email with a one-click confirm link.
 export async function sendConfirmation(brand: Brand, contact: Contact) {
   const url = `${appBase()}/confirm/${signConfirm(contact.id)}`;
-  const addr = brand.physical_address ? `<p style="color:#777;font-size:12px;margin:18px 0 0">${brand.name}, ${brand.physical_address}</p>` : '';
-  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1a1a1a"><h2 style="margin:0 0 12px">Confirm your subscription</h2><p>Hi {{first_name}}, someone (hopefully you) asked to receive emails from <strong>${brand.name}</strong> at this address. Please confirm that this was you.</p><p><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">Confirm subscription</a></p><p style="color:#555;font-size:13px">Once confirmed, we will send you news and updates from ${brand.name}. You can unsubscribe at any time using the link in every email.</p><p style="color:#777;font-size:12px">If you did not ask for this, just ignore this email: you will not be added to the list and we will not email you again.</p>${addr}</div>`;
+  const kit = await kitForBrand(brand.id);
+  const hello = contact.first_name ? `Hi ${esc(contact.first_name)},` : 'Hello,';
+  const addr = brand.physical_address ? `<p style="margin:22px 0 0;font:12px/1.5 Arial,sans-serif;color:#888">${esc(brand.name)} · ${esc(brand.physical_address)}</p>` : '';
+  const body = `<p style="margin:0 0 14px">${hello}</p><p style="margin:0 0 6px">Someone (hopefully you) asked to receive emails from <strong>${esc(brand.name)}</strong> at this address. Please confirm it was you and you will be on the list.</p>${button(kit, url, 'Confirm my subscription')}
+<p style="margin:0 0 14px;font-size:14px;color:#555">Once confirmed, we will send you news and updates from ${esc(brand.name)}. You can unsubscribe at any time using the link in every email.</p>
+<p style="margin:0;font-size:13px;color:#777">Button not working? Copy this link into your browser:<br><a href="${url}" style="color:#777;word-break:break-all">${url}</a></p>
+<p style="margin:18px 0 0;padding-top:16px;border-top:1px solid #eee;font-size:13px;color:#777">If you did not ask for this, ignore this email: you will not be added to the list and we will not email you again.</p>${addr}`;
+  const html = `<div style="background:#f4f4f5;padding:28px 12px">${emailCard(kit, { preheader: `Confirm your email address to join ${brand.name}.`, heading: 'Confirm your subscription', body })}</div>`;
   const r = await sendToContact({
     brand, contact, subject: `Please confirm your subscription to ${brand.name}`, html,
     kind: 'transactional', marketing: false, idempotencyKey: `confirm-${contact.id}-${Math.floor(Date.now() / 600000)}`,
