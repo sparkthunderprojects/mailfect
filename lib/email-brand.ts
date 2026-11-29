@@ -72,9 +72,9 @@ button.ghost{background:transparent;color:#d4d4d8;border:1px solid #52525b}label
 .card.wide{max-width:none;text-align:left;padding:40px 38px}.card.wide .tick{margin:0 0 18px}.card.wide h1{font-size:40px}
 .lead{font-size:18px;color:#f4f4f5}.steps{list-style:none;margin:20px 0 6px;padding:0}.steps li{display:flex;gap:12px;align-items:flex-start;margin:10px 0;color:#d4d4d8}
 .steps b{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid ${kit.accent};color:${kit.accent};font:600 13px/24px Oswald,Arial;text-align:center}
-@media(max-width:820px){.split{grid-template-columns:1fr;gap:6px}.art{min-height:0}.art img{max-height:300px}.side{align-items:center}.side .logo{text-align:center}.card.wide{text-align:center}.card.wide .tick{margin:0 auto 18px}.card.wide h1{font-size:32px}.steps{text-align:left}}
-.tick{width:56px;height:56px;border-radius:50%;background:${kit.accent};color:${kit.accentText};font:700 30px/56px Arial;margin:0 auto 18px}</style></head>
+@media(max-width:820px){body{padding:16px 14px}.split{grid-template-columns:1fr;gap:4px}.art{min-height:0}.art img{max-height:200px}.cap{margin-top:4px}.side .logo{margin-bottom:12px}.card.wide{padding:26px 22px}.card.wide .tick{width:48px;height:48px;margin-bottom:12px}.lead{font-size:16px}.steps{margin:14px 0 2px}.steps li{margin:7px 0}.side{align-items:center}.side .logo{text-align:center}.card.wide{text-align:center}.card.wide .tick{margin:0 auto 18px}.card.wide h1{font-size:32px}.steps{text-align:left}}
+.tick{width:56px;height:56px;border-radius:50%;background:${kit.accent};color:${kit.accentText};display:flex;align-items:center;justify-content:center;margin:0 auto 18px}.tick svg{display:block}</style></head>
 <body>${art ? `<div class="split"><aside class="art"><div class="glow"></div><img src="${kit.art}" alt="${esc(kit.artCaption || kit.name)}">${kit.artCaption ? `<span class="cap">${esc(kit.artCaption)}</span>` : ''}</aside><section class="side"><div class="logo">${logo}</div><main class="card wide">${inner}</main></section></div>` : `<div class="logo">${logo}</div><main class="card">${inner}</main>`}</body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });
 }
-export const tick = '<div class="tick" aria-hidden="true">✓</div>';
+export const tick = '<div class="tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>';
