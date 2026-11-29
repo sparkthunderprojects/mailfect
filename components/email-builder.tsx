@@ -90,7 +90,7 @@ export function EmailBuilder({ brandId, target, id, initial, subject: s0, kit, m
 
         <div className="card" style={{ alignSelf: 'start' }}>
           {current ? (<div className="stack">
-            <strong>{BLOCKS[current.type].label} settings</strong>
+            <strong style={{ display: "block" }}>{BLOCKS[current.type].label} settings</strong>
             {BLOCKS[current.type].fields.map((f) => (
               <FieldInput key={f.key} f={f} value={current.p[f.key] ?? BLOCKS[current.type].defaults[f.key] ?? ''} onChange={(v) => patch(current.id, f.key, v)} pick={() => setPicker(() => (url: string) => patch(current.id, f.key, url))} />
             ))}
