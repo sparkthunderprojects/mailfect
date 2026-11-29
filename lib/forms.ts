@@ -18,7 +18,7 @@ export function throttled(ip: string, max = 12, windowMs = 60_000): boolean {
 }
 
 type Form = { id: string; brand_id: string; slug: string; list_id: string | null; tag: string | null; success_message: string; redirect_url: string | null; status: string; consent_text: string | null; privacy_url: string | null };
-export type Meta = { ip?: string; ua?: string; url?: string };
+export type Meta = { ip?: string; ua?: string; url?: string; source?: string; consent?: string };
 
 export const defaultConsent = (brand: string) => `By subscribing you agree to receive emails from ${brand}. You can unsubscribe at any time.`;
 
@@ -38,8 +38,8 @@ export async function submitForm(db: SupabaseClient, form: Form, input: { email?
   if (!contact) {
     const { data: c, error } = await db.from('contacts').insert({
       consent_ip: meta.ip?.slice(0, 64) ?? null, consent_user_agent: meta.ua?.slice(0, 300) ?? null, consent_url: meta.url?.slice(0, 300) ?? null,
-      consent_text: (form.consent_text?.trim() || defaultConsent(brand.name)).slice(0, 600),
-      brand_id: brand.id, email, source: `form:${form.slug}`, status: brand.double_opt_in ? 'pending' : 'subscribed',
+      consent_text: (meta.consent?.trim() || form.consent_text?.trim() || defaultConsent(brand.name)).slice(0, 600),
+      brand_id: brand.id, email, source: `form:${form.slug}${meta.source ? ':' + meta.source.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) : ''}`, status: brand.double_opt_in ? 'pending' : 'subscribed',
       first_name: (input.first_name ?? '').trim().slice(0, 80) || null, last_name: (input.last_name ?? '').trim().slice(0, 80) || null,
       consented_at: brand.double_opt_in ? null : new Date().toISOString(),
     }).select('*').single();
