@@ -6,7 +6,8 @@
   "vars": {
     "NEXT_PUBLIC_SUPABASE_URL": "https://xttekonuozmogbgozvbk.supabase.co",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_RhwRX_JU4pot60BFIu9SbA_3TEpLoq2",
-    "NEXT_PUBLIC_APP_URL": "https://mailfect.waheed-e31.workers.dev"
+    "NEXT_PUBLIC_APP_URL": "https://mailfect.waheed-e31.workers.dev",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGYbn2YmQD2Qt5U2"
   },
   "assets": {
     "directory": ".open-next/assets",
