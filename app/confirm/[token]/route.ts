@@ -11,8 +11,8 @@ export async function GET(_: Request, props: { params: Promise<{ token: string }
   const id = verifyConfirm(params.token);
   if (!id) return invalid();
   const kit = await kitForContact(id);
-  return brandedPage(kit, 'Confirm your subscription', `<h1>One last step</h1><p>Confirm that you want to receive news and updates from ${kit.name} by email.</p>
-<form method="post"><button>Yes, subscribe me</button></form><p class="muted" style="margin-top:22px">If this wasn't you, just close this page and nothing will happen. You can unsubscribe at any time.</p>`);
+  return brandedPage(kit, 'Confirm your subscription', `<h1>One last step</h1><p class="lead">You're almost inside ${kit.name}. Confirm your email address to join the universe.</p>
+<form method="post"><button>Yes, subscribe me</button></form><p class="muted" style="margin-top:22px">If this wasn't you, just close this page and nothing will happen. You can unsubscribe at any time.</p>`, 200, true);
 }
 export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
   const params = await props.params;
@@ -25,7 +25,9 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
     .eq('id', id).eq('status', 'pending').select('brand_id').maybeSingle();
   if (done) await enrollContact(db, done.brand_id, id, { type: 'signup' }); // a double opt-in contact joins sign-up journeys once confirmed
   if (error) return brandedPage(kit, 'Something went wrong', '<h1>Something went wrong</h1><p>Please try the link again in a moment.</p>', 500);
-  if (done) return brandedPage(kit, "You're subscribed", `${tick}<h1>You're subscribed</h1><p>Thank you for confirming. A welcome email from ${kit.name} is on its way.</p><p class="muted">You can unsubscribe at any time using the link at the bottom of every email.</p>`);
+  if (done) return brandedPage(kit, "You're subscribed", `${tick}<h1>Welcome to the ${kit.name}</h1><p class="lead">You're in. You've just stepped into a universe of heroes, villains and legends, and we're glad you're here.</p>
+<ul class="steps"><li><b>1</b><span>Your subscription is confirmed. Thank you!</span></li><li><b>2</b><span>A welcome email is on its way to your inbox.</span></li><li><b>3</b><span>Then watch for news of new characters, comics and worlds.</span></li></ul>
+${kit.site ? `<a class="btn" href="${kit.site}">Enter the ${kit.name}</a>` : ''}<p class="muted" style="margin-top:20px">You can unsubscribe at any time using the link at the bottom of every email.</p>`, 200, true);
   // Nothing changed: already confirmed, unsubscribed since, or the sign-up was removed.
   const { data: c } = await db.from('contacts').select('status').eq('id', id).maybeSingle();
   if (c?.status === 'subscribed') return brandedPage(kit, 'Already confirmed', `${tick}<h1>Already confirmed</h1><p>You are already subscribed to ${kit.name}. There is nothing more to do.</p>`);
