@@ -1,7 +1,7 @@
 import { Resend } from 'resend';
 import { admin } from './supabase';
-import { merge, withFooter } from './render';
-import { signUnsubscribe } from './tokens';
+import { merge, withFooter, htmlToText } from './render';
+import { signUnsubscribe, signConfirm } from './tokens';
 import { env, optionalEnv } from './env';
 
 export type Brand = {
@@ -14,7 +14,8 @@ export type Contact = {
 };
 
 let _resend: Resend | null = null;
-const resend = () => (_resend ??= new Resend(env('RESEND_API_KEY')));
+export const resend = () => (_resend ??= new Resend(env('RESEND_API_KEY')));
+export const appBase = () => (optionalEnv('NEXT_PUBLIC_APP_URL') ?? '').replace(/\/$/, '');
 
 const appUrl = () => (optionalEnv('NEXT_PUBLIC_APP_URL') ?? '').replace(/\/$/, '');
 
@@ -50,7 +51,7 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
   };
   const unsubscribeUrl = `${appUrl()}/unsubscribe/${signUnsubscribe(a.contact.id)}`;
   let html = merge(a.html, vars);
-  if (a.marketing) html = withFooter(html, { unsubscribeUrl, address: a.brand.physical_address, brand: a.brand.name });
+  if (a.marketing) html = withFooter(html, { unsubscribeUrl, preferencesUrl: `${appUrl()}/preferences/${signUnsubscribe(a.contact.id)}`, address: a.brand.physical_address, brand: a.brand.name });
   const subject = merge(a.subject, vars, false);
 
   // Reserve the message row first: the idempotency key makes a retried
@@ -75,7 +76,7 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
     : {};
 
   const { data, error } = await resend().emails.send(
-    { from, to: a.contact.email, subject, html, replyTo: a.brand.reply_to ?? undefined, headers },
+    { from, to: a.contact.email, subject, html, text: htmlToText(html), replyTo: a.brand.reply_to ?? undefined, headers },
     a.idempotencyKey ? { idempotencyKey: a.idempotencyKey } : undefined
   );
 
@@ -97,4 +98,14 @@ export async function sendTest(a: { brand: Brand; to: string; subject: string; h
     subject: `[Test] ${merge(a.subject, vars, false)}`, html, replyTo: a.brand.reply_to ?? undefined,
   });
   return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+// Double opt-in: a plain transactional email with a one-click confirm link.
+export async function sendConfirmation(brand: Brand, contact: Contact) {
+  const url = `${appBase()}/confirm/${signConfirm(contact.id)}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2>Confirm your subscription</h2><p>Hi {{first_name}}, please confirm you want to hear from ${brand.name}.</p><p><a href="${url}" style="display:inline-block;background:#111;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">Confirm subscription</a></p><p style="color:#777;font-size:12px">If you did not ask for this, ignore this email and you will not be added.</p></div>`;
+  return sendToContact({
+    brand, contact, subject: `Confirm your subscription to ${brand.name}`, html,
+    kind: 'transactional', marketing: false, idempotencyKey: `confirm-${contact.id}`,
+  });
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { admin } from '@/lib/supabase';
 import { brandFromRequest } from '@/lib/apikey';
-import { sendToContact, type Contact } from '@/lib/send';
+import { sendToContact, sendConfirmation, type Brand, type Contact } from '@/lib/send';
 
 // Other apps (Knightverge, Miss Petty, ...) call this when something happens:
 //   POST /api/v1/events
@@ -35,11 +35,14 @@ export async function POST(req: Request) {
   const { data: existing } = await db
     .from('contacts').select('*').eq('brand_id', brand.id).eq('email', email).maybeSingle();
   let contact = existing as Contact | null;
+  let needsConfirm = false;
   if (!contact) {
+    const { data: bset } = await db.from('brands').select('double_opt_in').eq('id', brand.id).single();
+    needsConfirm = !!bset?.double_opt_in;
     const { data: created, error } = await db
       .from('contacts')
       .insert({
-        brand_id: brand.id, email,
+        brand_id: brand.id, email, status: needsConfirm ? 'pending' : 'subscribed',
         first_name: typeof body.first_name === 'string' ? body.first_name : null,
         last_name: typeof body.last_name === 'string' ? body.last_name : null,
         source: typeof body.source === 'string' ? body.source : event,
@@ -48,6 +51,10 @@ export async function POST(req: Request) {
       .select('*').single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     contact = created as Contact;
+    if (needsConfirm) {
+      const { data: full } = await db.from('brands').select('id, name, from_name, from_email, reply_to, physical_address').eq('id', brand.id).single();
+      if (full) await sendConfirmation(full as Brand, contact);
+    }
   }
 
   const { data: autos } = await db

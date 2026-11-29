@@ -1,15 +1,69 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
+import { updateCampaign, sendCampaign, sendTestCampaign, unscheduleCampaign, resendToNonOpeners } from '@/app/actions';
+import { SubmitButton } from '@/components/submit-button';
+import { EmailPreview } from '@/components/email-preview';
+import { LocalTimeField } from '@/components/local-time-field';
 
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—');
 
-export default async function CampaignReport({ params }: { params: { slug: string; id: string } }) {
+export default async function CampaignReport({ params, searchParams }: { params: { slug: string; id: string }; searchParams: { saved?: string; err?: string; test?: string } }) {
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
-  const { data: c } = await db.from('campaigns').select('id, name, subject, status, sent_at, recipient_count').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
+  const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
   if (!c) notFound();
+
+  if (c.status === 'draft' || c.status === 'scheduled') {
+    const [lists, segments] = await Promise.all([
+      db.from('lists').select('id, name').eq('brand_id', brand.id),
+      db.from('segments').select('id, name').eq('brand_id', brand.id),
+    ]);
+    const aud = c.segment_id ? `segment:${c.segment_id}` : c.list_id ? `list:${c.list_id}` : '';
+    return (
+      <>
+        <Link href={`/b/${params.slug}/campaigns`} className="muted">← Campaigns</Link>
+        <h1>{c.name}</h1>
+        <p className="muted"><span className="pill">{c.status}</span>{c.scheduled_at ? ` · sends ${new Date(c.scheduled_at).toLocaleString()}` : ''}{c.resend_of ? ' · resend to non-openers' : ''}</p>
+        {searchParams.saved === 'scheduled' && <p className="ok">Saved and scheduled.</p>}
+        {searchParams.saved === 'draft' && <p className="ok">Draft saved.</p>}
+        {searchParams.saved === 'err' && <p className="err">Could not save.</p>}
+        {searchParams.test === 'ok' && <p className="ok">Test email sent to your own address.</p>}
+        {searchParams.err && <p className="err">{searchParams.err}</p>}
+        {c.error && !searchParams.err && <p className="err">Last attempt: {c.error}</p>}
+
+        <form action={updateCampaign.bind(null, brand.id, params.slug, c.id)} className="card stack">
+          <input name="name" defaultValue={c.name} required />
+          {!c.resend_of && <select name="audience" defaultValue={aud}><option value="">All subscribed contacts</option>
+            {(lists.data ?? []).length > 0 && <optgroup label="Lists">{(lists.data ?? []).map((l) => <option key={l.id} value={`list:${l.id}`}>{l.name}</option>)}</optgroup>}
+            {(segments.data ?? []).length > 0 && <optgroup label="Segments">{(segments.data ?? []).map((l) => <option key={l.id} value={`segment:${l.id}`}>{l.name}</option>)}</optgroup>}</select>}
+          <input name="subject" defaultValue={c.subject} required />
+          <textarea name="html" defaultValue={c.html} rows={10} required />
+          <details className="card"><summary><strong>A/B test (optional)</strong></summary>
+            <p className="muted small">Fill in a second subject and/or body. Two small groups get A and B; after the wait, the version with more opens goes to everyone else.</p>
+            <div className="stack">
+              <input name="subject_b" placeholder="Subject B" defaultValue={c.subject_b ?? ''} />
+              <textarea name="html_b" placeholder="Body B (leave empty to reuse body A)" defaultValue={c.html_b ?? ''} rows={5} />
+              <label className="muted small">Test group size (% of audience, 10–50)<input name="ab_test_percent" type="number" min={10} max={50} defaultValue={c.ab_test_percent} /></label>
+              <label className="muted small">Hours to wait before picking a winner<input name="ab_wait_hours" type="number" min={1} max={72} defaultValue={c.ab_wait_hours} /></label>
+            </div>
+          </details>
+          <label className="muted small">Send at (your local time). Leave empty to keep as a draft.<LocalTimeField name="scheduled_at" defaultIso={c.scheduled_at} /></label>
+          <SubmitButton pending="Saving…">Save</SubmitButton>
+        </form>
+
+        <h2>Preview</h2>
+        <div className="card"><EmailPreview html={c.html} /></div>
+
+        <div className="flex gap-2" style={{ marginTop: 16 }}>
+          <form action={sendTestCampaign.bind(null, brand.id, params.slug, c.id)}><SubmitButton pending="Sending…" className="ghost">Send test to me</SubmitButton></form>
+          {c.status === 'scheduled' && <form action={unscheduleCampaign.bind(null, brand.id, params.slug, c.id)}><SubmitButton pending="…" className="ghost">Cancel schedule</SubmitButton></form>}
+          <form action={sendCampaign.bind(null, brand.id, params.slug, c.id)}><SubmitButton pending="Sending…">Send now</SubmitButton></form>
+        </div>
+      </>
+    );
+  }
 
   const { data: s } = await db.rpc('campaign_stats', { p_campaign: c.id });
   const st = (s as any[])?.[0] ?? { sent: 0, delivered: 0, opened: 0, clicked: 0, bounced: 0, complained: 0, total_opens: 0, total_clicks: 0 };
@@ -42,7 +96,8 @@ export default async function CampaignReport({ params }: { params: { slug: strin
     <>
       <Link href={`/b/${params.slug}/campaigns`} className="muted">← Campaigns</Link>
       <h1>{c.name}</h1>
-      <p className="muted">{c.subject} · <span className="pill">{c.status}</span>{c.sent_at ? ` · sent ${new Date(c.sent_at).toLocaleString()}` : ''}</p>
+      <p className="muted">{c.subject} · <span className="pill">{c.status}</span>{c.sent_at ? ` · sent ${new Date(c.sent_at).toLocaleString()}` : ''}{c.ab_winner ? ` · A/B winner: version ${c.ab_winner.toUpperCase()}` : ''}{c.status === 'testing' && c.ab_decide_at ? ` · winner picked ${new Date(c.ab_decide_at).toLocaleString()}` : ''}</p>
+      {c.status === 'sent' && <form action={resendToNonOpeners.bind(null, brand.id, params.slug, c.id)}><SubmitButton pending="Creating…" className="ghost">Resend to non-openers</SubmitButton></form>}
 
       <div className="stats">
         <div className="stat"><span className="muted">Sent</span><b>{sent}</b></div>

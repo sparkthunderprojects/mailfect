@@ -1,0 +1,19 @@
+import { admin } from '@/lib/supabase';
+import { verifyConfirm } from '@/lib/tokens';
+
+const page = (msg: string) => new Response(
+  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm</title><body style="font:16px Arial,sans-serif;max-width:480px;margin:15vh auto;padding:0 20px;text-align:center">${msg}</body>`,
+  { headers: { 'content-type': 'text/html; charset=utf-8' } });
+
+// GET only shows a button (link scanners prefetch GETs); POST confirms.
+export async function GET(_: Request, { params }: { params: { token: string } }) {
+  if (!verifyConfirm(params.token)) return page('<h2>Link not valid</h2>');
+  return page('<h2>Confirm your subscription</h2><p>One click and you are on the list.</p><form method="post"><button style="padding:10px 20px;font-size:16px;cursor:pointer">Yes, subscribe me</button></form>');
+}
+export async function POST(_: Request, { params }: { params: { token: string } }) {
+  const id = verifyConfirm(params.token);
+  if (!id) return page('<h2>Link not valid</h2>');
+  const { error } = await admin().from('contacts')
+    .update({ status: 'subscribed', consented_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending');
+  return page(error ? '<h2>Something went wrong</h2>' : "<h2>You're subscribed</h2><p>Thank you for confirming.</p>");
+}

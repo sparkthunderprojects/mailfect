@@ -11,12 +11,23 @@ export function merge(template: string, data: Record<string, unknown>, html = tr
   });
 }
 
-export function withFooter(html: string, opts: { unsubscribeUrl: string; address?: string | null; brand: string }) {
+export function withFooter(html: string, opts: { unsubscribeUrl: string; preferencesUrl?: string; address?: string | null; brand: string }) {
   const footer = `
 <div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;font:12px/1.5 Arial,sans-serif;color:#777;text-align:center">
   You're receiving this because you signed up to ${esc(opts.brand)}.<br>
   ${opts.address ? esc(opts.address) + '<br>' : ''}
-  <a href="${opts.unsubscribeUrl}" style="color:#777">Unsubscribe</a>
+  ${opts.preferencesUrl ? `<a href="${opts.preferencesUrl}" style="color:#777">Update preferences</a> &nbsp;·&nbsp; ` : ''}<a href="${opts.unsubscribeUrl}" style="color:#777">Unsubscribe</a>
 </div>`;
   return html.includes('</body>') ? html.replace('</body>', `${footer}</body>`) : html + footer;
+}
+
+// Plain-text alternative generated from the HTML, so every email has both parts.
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, h: string, t: string) => `${t.replace(/<[^>]+>/g, '').trim()} (${h})`)
+    .replace(/<br\s*\/?>|<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }

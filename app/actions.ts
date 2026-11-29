@@ -6,6 +6,7 @@ import { admin, sessionClient } from '@/lib/supabase';
 import { newApiKey } from '@/lib/tokens';
 import { sendToContact, sendTest, type Brand, type Contact } from '@/lib/send';
 import { resolveSegment, type Rule, type RuleType } from '@/lib/segments';
+import { runCampaign } from '@/lib/campaign-send';
 
 // Every action re-checks that the signed-in user belongs to the brand;
 // the service-role client is only used after that check passes.
@@ -107,54 +108,56 @@ export async function createList(brandId: string, slug: string, form: FormData) 
   revalidatePath(`/b/${slug}`);
 }
 
-// Sends to every *subscribed* contact in the campaign's list (or all
-// subscribed contacts if no list). Throttled under Resend's 10 req/s limit.
-// A campaign can only be sent once.
+// Sends the campaign now (batch API; A/B campaigns send their two test groups first).
+// A campaign can only be claimed once, so double-clicks cannot double-send.
 export async function sendCampaign(brandId: string, slug: string, campaignId: string) {
   await requireMember(brandId);
-  const db = admin();
-  const { data: claimed } = await db.from('campaigns')
-    .update({ status: 'sending' }).eq('id', campaignId).eq('brand_id', brandId).eq('status', 'draft')
-    .select('*').maybeSingle();
-  if (!claimed) return;
-
-  const { data: brand } = await db.from('brands')
-    .select('id, name, from_name, from_email, reply_to, physical_address').eq('id', brandId).single();
-  if (!brand?.physical_address) {
-    await db.from('campaigns').update({ status: 'draft' }).eq('id', campaignId);
-    throw new Error('Add a postal address to the brand before sending marketing email (legal requirement).');
-  }
-
-  let contacts: Contact[] = [];
-  if (claimed.segment_id) {
-    const { data: seg } = await db.from('segments').select('match, rules').eq('id', claimed.segment_id).maybeSingle();
-    if (seg) {
-      const ids = await resolveSegment(db, brandId, seg.match, seg.rules as Rule[]);
-      for (let i = 0; i < ids.length; i += 200) {
-        const { data } = await db.from('contacts').select('*').in('id', ids.slice(i, i + 200));
-        contacts.push(...((data ?? []) as Contact[]));
-      }
-    }
-  } else if (claimed.list_id) {
-    const { data } = await db.from('list_contacts').select('contacts(*)').eq('list_id', claimed.list_id);
-    contacts = (data ?? []).map((r: any) => r.contacts).filter(Boolean);
-  } else {
-    const { data } = await db.from('contacts').select('*').eq('brand_id', brandId);
-    contacts = (data ?? []) as Contact[];
-  }
-  contacts = contacts.filter((c) => c.status === 'subscribed');
-
-  let sent = 0;
-  for (const c of contacts) {
-    const r = await sendToContact({
-      brand: brand as Brand, contact: c, subject: claimed.subject, html: claimed.html,
-      kind: 'campaign', campaignId, marketing: true, idempotencyKey: `camp-${campaignId}-${c.id}`,
-    });
-    if (r.ok) sent++;
-    await new Promise((res) => setTimeout(res, 120));
-  }
-  await db.from('campaigns').update({ status: 'sent', sent_at: new Date().toISOString(), recipient_count: sent }).eq('id', campaignId);
+  const r = await runCampaign(admin(), campaignId);
   revalidatePath(`/b/${slug}`);
+  if (!r.ok && r.error) redirect(`/b/${slug}/campaigns/${campaignId}?err=${encodeURIComponent(r.error)}`);
+}
+
+// Saves edits to a draft/scheduled campaign: content, A/B settings and the send time.
+export async function updateCampaign(brandId: string, slug: string, campaignId: string, form: FormData) {
+  await requireMember(brandId);
+  const aud = String(form.get('audience') ?? '');
+  const when = String(form.get('scheduled_at') ?? '').trim();
+  const tz = Number(form.get('tz_offset') ?? 0); // minutes, from the browser (Date.getTimezoneOffset)
+  let scheduled_at: string | null = null;
+  if (when) {
+    const t = new Date(when + 'Z').getTime() + tz * 60000;
+    if (!Number.isNaN(t)) scheduled_at = new Date(t).toISOString();
+  }
+  const bSubject = String(form.get('subject_b') ?? '').trim();
+  const bHtml = String(form.get('html_b') ?? '').trim();
+  const { error } = await admin().from('campaigns').update({
+    name: String(form.get('name') ?? '').trim(), subject: String(form.get('subject') ?? '').trim(), html: String(form.get('html') ?? ''),
+    list_id: aud.startsWith('list:') ? aud.slice(5) : null, segment_id: aud.startsWith('segment:') ? aud.slice(8) : null,
+    subject_b: bSubject || null, html_b: bHtml || null,
+    ab_test_percent: Math.min(50, Math.max(10, Number(form.get('ab_test_percent') ?? 20) || 20)),
+    ab_wait_hours: Math.min(72, Math.max(1, Number(form.get('ab_wait_hours') ?? 4) || 4)),
+    status: scheduled_at ? 'scheduled' : 'draft', scheduled_at, error: null,
+  }).eq('id', campaignId).eq('brand_id', brandId).in('status', ['draft', 'scheduled']);
+  revalidatePath(`/b/${slug}`);
+  redirect(`/b/${slug}/campaigns/${campaignId}?saved=${error ? 'err' : scheduled_at ? 'scheduled' : 'draft'}`);
+}
+
+export async function unscheduleCampaign(brandId: string, slug: string, campaignId: string) {
+  await requireMember(brandId);
+  await admin().from('campaigns').update({ status: 'draft', scheduled_at: null }).eq('id', campaignId).eq('brand_id', brandId).eq('status', 'scheduled');
+  revalidatePath(`/b/${slug}`);
+}
+
+// Copies a sent campaign as a new draft aimed only at people who did not open it.
+export async function resendToNonOpeners(brandId: string, slug: string, campaignId: string) {
+  await requireMember(brandId);
+  const db = admin();
+  const { data: c } = await db.from('campaigns').select('name, subject, html').eq('id', campaignId).eq('brand_id', brandId).maybeSingle();
+  if (!c) return;
+  const { data: n } = await db.from('campaigns').insert({
+    brand_id: brandId, name: `${c.name} (resend to non-openers)`, subject: c.subject, html: c.html, resend_of: campaignId,
+  }).select('id').single();
+  redirect(`/b/${slug}/campaigns/${n!.id}`);
 }
 
 // ── Contacts: CSV import / delete ────────────────────────────────────
@@ -165,10 +168,17 @@ export async function importContacts(brandId: string, slug: string, form: FormDa
   const { parseCsv } = await import('@/lib/csv');
   if (form.get('consent') !== 'on') redirect(`/b/${slug}/contacts?import=consent`);
   const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0) redirect(`/b/${slug}/contacts?import=nofile`);
-  if (file.size > 5_000_000) redirect(`/b/${slug}/contacts?import=toobig`);
+  const pasted = String(form.get('paste') ?? '').trim();
+  let text = '';
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 5_000_000) redirect(`/b/${slug}/contacts?import=toobig`);
+    text = await file.text();
+  } else if (pasted) {
+    // Pasted lists: one per line, "email" or "email, first, last"; a header is added for the parser.
+    text = pasted.includes('@') && !/^\s*email\b/i.test(pasted) ? `email,first_name,last_name\n${pasted.replace(/[;\t]/g, ',')}` : pasted;
+  } else redirect(`/b/${slug}/contacts?import=nofile`);
 
-  const rows = parseCsv(await file.text());
+  const rows = parseCsv(text);
   if (rows.length < 2) redirect(`/b/${slug}/contacts?import=empty`);
   const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
   const col = (...names: string[]) => head.findIndex((h) => names.includes(h));
@@ -228,6 +238,7 @@ export async function updateBrand(brandId: string, slug: string, form: FormData)
   await admin().from('brands').update({
     from_name: v('from_name'), from_email: fromEmail, sending_domain: fromEmail.split('@')[1],
     reply_to: v('reply_to') || null, physical_address: v('physical_address') || null,
+    double_opt_in: form.get('double_opt_in') === 'on',
   }).eq('id', brandId);
   revalidatePath(`/b/${slug}`, 'layout');
   redirect(`/b/${slug}/settings?saved=1`);
@@ -287,4 +298,15 @@ export async function deleteSegment(brandId: string, slug: string, segmentId: st
   await requireMember(brandId);
   await admin().from('segments').delete().eq('id', segmentId).eq('brand_id', brandId);
   revalidatePath(`/b/${slug}/segments`);
+}
+
+// Tags subscribed contacts who have not opened anything in N days so they can be targeted or cleaned.
+export async function tagInactive(brandId: string, slug: string, form: FormData) {
+  await requireMember(brandId);
+  const days = Math.max(1, Math.min(730, Number(form.get('days') ?? 90) || 90));
+  const db = admin();
+  const ids = await resolveSegment(db, brandId, 'all', [{ type: 'inactive_days', value: String(days) }]);
+  for (let i = 0; i < ids.length; i += 500) await db.rpc('add_tag', { p_ids: ids.slice(i, i + 500), p_tag: 'inactive' });
+  revalidatePath(`/b/${slug}/contacts`);
+  redirect(`/b/${slug}/contacts?tagged=${ids.length}`);
 }

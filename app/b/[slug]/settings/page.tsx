@@ -19,6 +19,10 @@ export default async function Settings({ params, searchParams }: { params: { slu
         <input name="from_email" type="email" defaultValue={brand.from_email} placeholder="From address" required />
         <input name="reply_to" type="email" defaultValue={brand.reply_to ?? ''} placeholder="Reply-to (optional)" />
         <input name="physical_address" defaultValue={brand.physical_address ?? ''} placeholder="Postal address (required to send marketing email)" />
+        <label className="row" style={{ justifyContent: 'flex-start' }}>
+          <input type="checkbox" name="double_opt_in" defaultChecked={!!brand.double_opt_in} style={{ width: 'auto' }} />
+          <span>Double opt-in: new sign-ups from the API must click a confirmation email before they receive marketing.</span>
+        </label>
         <SubmitButton>Save</SubmitButton>
       </form>
 

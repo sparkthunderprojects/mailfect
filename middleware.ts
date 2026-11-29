@@ -30,5 +30,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/|unsubscribe/|_next/|favicon.ico).*)'],
+  matcher: ['/((?!api/|unsubscribe/|confirm/|preferences/|_next/|favicon.ico).*)'],
 };

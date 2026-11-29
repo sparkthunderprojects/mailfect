@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
-import { addContact, deleteContact, importContacts } from '@/app/actions';
+import { addContact, deleteContact, importContacts, tagInactive } from '@/app/actions';
 
 const PAGE = 50;
 const MSG: Record<string, string> = {
@@ -11,7 +11,7 @@ const MSG: Record<string, string> = {
 
 export default async function Contacts({ params, searchParams }: {
   params: { slug: string };
-  searchParams: { q?: string; tag?: string; status?: string; page?: string; import?: string; n?: string; bad?: string };
+  searchParams: { tagged?: string; q?: string; tag?: string; status?: string; page?: string; import?: string; n?: string; bad?: string };
 }) {
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
@@ -38,13 +38,14 @@ export default async function Contacts({ params, searchParams }: {
       <p className="muted">{count ?? 0} matching</p>
 
       {imp === 'ok' && <p className="ok">Imported {searchParams.n} contacts{Number(searchParams.bad) ? ` (${searchParams.bad} invalid rows skipped)` : ''}. Existing contacts were left untouched.</p>}
+      {searchParams.tagged && <p className="ok">Tagged {searchParams.tagged} inactive contacts with “inactive”.</p>}
       {imp && imp !== 'ok' && <p className="err">{MSG[imp] ?? 'Import failed.'}</p>}
 
       <form className="filters card" method="get">
         <input name="q" placeholder="Search email or name" defaultValue={q} />
         <input name="tag" placeholder="Tag" defaultValue={tag} />
         <select name="status" defaultValue={status}>
-          <option value="">All statuses</option><option value="subscribed">Subscribed</option>
+          <option value="">All statuses</option><option value="subscribed">Subscribed</option><option value="pending">Pending confirmation</option>
           <option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced</option><option value="complained">Complained</option>
         </select>
         <button>Search</button>
@@ -67,10 +68,17 @@ export default async function Contacts({ params, searchParams }: {
         {page < pages && <Link href={qs(page + 1)}>Next →</Link>}
       </div>
 
+      <form action={tagInactive.bind(null, brand.id, params.slug)} className="card row">
+        <span className="muted">Tag subscribers who haven't opened in the last</span>
+        <input name="days" type="number" min={1} defaultValue={90} style={{ width: 90 }} /><span className="muted">days as “inactive”</span>
+        <button className="ghost">Tag inactive</button>
+      </form>
+
       <h2>Import contacts</h2>
       <form action={importContacts.bind(null, brand.id, params.slug)} className="card stack">
         <p className="muted" style={{ margin: 0 }}>CSV with an <code>email</code> header; optional <code>first_name</code>, <code>last_name</code>. Duplicates and already-unsubscribed contacts are never overwritten or re-subscribed.</p>
-        <input type="file" name="file" accept=".csv,text/csv" required />
+        <input type="file" name="file" accept=".csv,text/csv" />
+        <textarea name="paste" rows={4} placeholder="…or paste emails here, one per line (optional: email, first name, last name)" />
         <input name="list_name" placeholder="Add to list (optional, created if new)" />
         <label className="row" style={{ justifyContent: 'flex-start' }}>
           <input type="checkbox" name="consent" style={{ width: 'auto' }} />
