@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks, LineChart, Plug, ShieldCheck } from 'lucide-react';
+import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks, LineChart, Plug, ShieldCheck, MessageSquare, Share2 } from 'lucide-react';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +21,8 @@ const ITEMS = [
   { href: '/pages', label: 'Pages', icon: Globe },
   { href: '/surveys', label: 'Surveys', icon: ListChecks },
   { href: '/deliverability', label: 'Deliverability', icon: ShieldCheck },
+  { href: '/sms', label: 'Text messages', icon: MessageSquare },
+  { href: '/social', label: 'Social & ads', icon: Share2 },
   { href: '/integrations', label: 'Integrations', icon: Plug },
   { href: '/media', label: 'Media', icon: ImageIcon },
   { href: '/settings', label: 'Settings', icon: Settings },
@@ -117,6 +119,7 @@ export function Shell({ brand, email, signOut, children }: { brand: { name: stri
                     <div className="px-2.5 py-2"><div className="text-[11px] text-ink-3">Signed in as</div><div className="truncate text-[13px] font-medium text-ink-1">{email}</div></div>
                     <div className="my-1 h-px bg-line" />
                     <Link href={`/b/${brand.slug}/settings`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Settings size={15} /> Brand settings</Link>
+                    <Link href={`/b/${brand.slug}/services`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Settings size={15} /> Connect services</Link>
                     <Link href={`/b/${brand.slug}/team`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><Users size={15} /> Team</Link>
                     <Link href={`/b/${brand.slug}/billing`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><FileText size={15} /> Billing & plan</Link>
                     <Link href={`/b/${brand.slug}/audit`} className="flex items-center gap-2 rounded-sm px-2.5 py-2 text-[13px] !text-ink-1 hover:bg-surface-2"><ListChecks size={15} /> Audit log</Link>

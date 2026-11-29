@@ -7,6 +7,8 @@ import { EmailPreview } from '@/components/email-preview';
 import { LocalTimeField } from '@/components/local-time-field';
 import { linkClicks, clickMapHtml } from '@/lib/reports';
 import { checkSpam } from '@/lib/spam';
+import { AiWriter } from '@/components/ai-writer';
+import { aiConfigured } from '@/lib/ai';
 
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—');
 
@@ -43,6 +45,7 @@ export default async function CampaignReport({ params, searchParams }: { params:
 
         <Link href={`/b/${params.slug}/campaigns/${c.id}/design`}><button type="button" className="ghost">{c.design ? 'Edit in builder' : 'Open in builder'}</button></Link>
         {c.design && <p className="muted small">This email was made in the builder. Editing the HTML below replaces the builder version when you save.</p>}
+        <AiWriter brandId={brand.id} enabled={aiConfigured()} />
         <form action={updateCampaign.bind(null, brand.id, params.slug, c.id)} className="card stack">
           <input name="name" defaultValue={c.name} required />
           {!c.resend_of && <select name="audience" defaultValue={aud}><option value="">All subscribed contacts</option>

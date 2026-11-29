@@ -9,6 +9,7 @@ import { resolveSegment, type Rule, type RuleType } from '@/lib/segments';
 import { runCampaign } from '@/lib/campaign-send';
 import { enrollContact } from '@/lib/journeys';
 import { requireMember } from '@/lib/auth';
+import { normalisePhone } from '@/lib/sms';
 
 export async function signOut() {
   await sessionClient().auth.signOut();
@@ -18,6 +19,10 @@ export async function signOut() {
 export async function createBrand(form: FormData) {
   const { data: { user } } = await sessionClient().auth.getUser();
   if (!user) redirect('/login');
+  // Only existing admins (or the very first user) may add brands, so an invited teammate cannot spin up their own sending.
+  const { count: adminOf } = await admin().from('brand_members').select('user_id', { count: 'exact', head: true }).eq('user_id', user.id).eq('role', 'admin');
+  const { count: anyBrand } = await admin().from('brands').select('id', { count: 'exact', head: true });
+  if (!adminOf && anyBrand) throw new Error('Only an admin can create a brand.');
   const name = String(form.get('name') ?? '').trim();
   const slug = String(form.get('slug') ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
   const fromEmail = String(form.get('from_email') ?? '').trim().toLowerCase();
@@ -267,6 +272,8 @@ export async function saveContact(brandId: string, slug: string, contactId: stri
     first_name: String(form.get('first_name') ?? '').trim() || null,
     last_name: String(form.get('last_name') ?? '').trim() || null,
     tags, attributes,
+    phone: normalisePhone(String(form.get('phone') ?? '')),
+    ...(form.get('sms_consent') === 'on' ? { sms_consent: true, sms_consented_at: new Date().toISOString() } : { sms_consent: false }),
   }).eq('id', contactId).eq('brand_id', brandId);
   if (before && before.status === 'subscribed') {
     for (const t of tags.filter((x) => !(before.tags ?? []).includes(x))) await enrollContact(db0, brandId, contactId, { type: 'tag', value: t });

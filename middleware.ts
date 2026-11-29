@@ -23,7 +23,7 @@ export async function middleware(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const p = req.nextUrl.pathname;
   const PUBLIC = ['/', '/login', '/pricing', '/features', '/early-access', '/how-it-works', '/developers', '/help'];
-  const open = PUBLIC.includes(p) || p.startsWith('/features/') || p.startsWith('/help/') || p.startsWith('/invite/');
+  const open = PUBLIC.includes(p) || p.startsWith('/features/') || p.startsWith('/help/') || p.startsWith('/invite/') || p.startsWith('/auth/');
   if (!user && !open) {
     return NextResponse.redirect(new URL('/login', req.url));
   }
@@ -36,5 +36,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/|unsubscribe/|confirm/|preferences/|f/|p/|survey/|_next/|favicon.ico).*)'],
+  matcher: ['/((?!api/|unsubscribe/|confirm/|preferences/|f/|p/|c/|survey/|_next/|icons/|sw.js|manifest.webmanifest|favicon.ico).*)'],
 };

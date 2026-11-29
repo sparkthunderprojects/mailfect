@@ -4,9 +4,10 @@ import { sessionClient } from '@/lib/supabase';
 import { SubmitButton } from '@/components/submit-button';
 import { GrowthChart } from '@/components/growth-chart';
 import { recordSale, saveReport, deleteReport } from '@/app/report-actions';
+import { BENCHMARKS } from '@/lib/benchmarks';
 import { campaignRows, growth, cell, COLS, DEFAULT_COLS, isPct, type ColKey } from '@/lib/reports';
 
-const TABS = [['compare', 'Compare campaigns'], ['growth', 'Audience growth'], ['revenue', 'Revenue'], ['custom', 'Custom reports']] as const;
+const TABS = [['compare', 'Compare campaigns'], ['growth', 'Audience growth'], ['revenue', 'Revenue'], ['custom', 'Custom reports'], ['benchmarks', 'Benchmarks']] as const;
 type SP = { tab?: string; ids?: string | string[]; days?: string; report?: string; cols?: string | string[]; saved?: string; err?: string };
 const money = (n: number, c = 'GBP') => new Intl.NumberFormat('en-GB', { style: 'currency', currency: c }).format(n);
 
@@ -122,6 +123,23 @@ export default async function Reports({ params, searchParams }: { params: { slug
             <tbody>{events.slice(0, 25).map((e) => { const c: any = Array.isArray(e.contacts) ? e.contacts[0] : e.contacts; return (
               <tr key={e.id}><td className="muted">{new Date(e.occurred_at).toLocaleString()}</td><td>{c?.email ?? '—'}</td><td className="tnum">{money(Number(e.amount), e.currency)}</td><td>{e.campaign_id ? nameOf.get(e.campaign_id) ?? 'Campaign' : <span className="muted">Unattributed</span>}</td></tr>); })}</tbody></table>
           {!events.length && <p className="muted">No orders recorded yet.</p>}</div>
+      </div>
+    );
+  }
+
+  if (tab === 'benchmarks') {
+    const rows = await campaignRows(db, brand.id, { days: 90 });
+    const d = rows.reduce((t, r) => t + r.delivered, 0), o = rows.reduce((t, r) => t + r.opened, 0), c = rows.reduce((t, r) => t + r.clicked, 0);
+    const mine = { open: d ? (o / d) * 100 : null, click: d ? (c / d) * 100 : null, cto: o ? (c / o) * 100 : null };
+    const show = (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`);
+    body = (
+      <div className="stack">
+        <p className="muted small">Your last 90 days ({rows.length} campaigns, {d} delivered) next to averages published by other email platforms. Platforms count things differently and many opens are inflated by Apple Mail, so use this only as a rough guide. Click rate is the more reliable number.</p>
+        <div className="card" style={{ overflowX: 'auto' }}><table><thead><tr><th>Source</th><th>Open rate</th><th>Click rate</th><th>Click-to-open</th><th></th></tr></thead><tbody>
+          <tr style={{ fontWeight: 700 }}><td>You (last 90 days)</td><td className="tnum">{show(mine.open)}</td><td className="tnum">{show(mine.click)}</td><td className="tnum">{show(mine.cto)}</td><td></td></tr>
+          {BENCHMARKS.map((b) => <tr key={b.source}><td><a href={b.url} target="_blank" rel="noreferrer">{b.source}</a></td><td className="tnum">{show(b.open)}</td><td className="tnum">{show(b.click)}</td><td className="tnum">{show(b.cto)}</td><td className="muted small">{b.note}</td></tr>)}
+        </tbody></table></div>
+        {d < 100 && <p className="muted small">You have fewer than 100 delivered emails in this period, so your rates will swing a lot. Come back once you have sent more.</p>}
       </div>
     );
   }

@@ -33,6 +33,8 @@ export default async function ContactProfile({ params, searchParams }: { params:
           <h2 className="!m-0">Details</h2>
           <div className="grid gap-2 sm:grid-cols-2"><input name="first_name" placeholder="First name" defaultValue={c.first_name ?? ''} /><input name="last_name" placeholder="Last name" defaultValue={c.last_name ?? ''} /></div>
           <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Tags (comma separated)<input name="tags" defaultValue={(c.tags ?? []).join(', ')} placeholder="vip, newsletter" /></label>
+          <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Mobile number (international format, for texts)<input name="phone" defaultValue={c.phone ?? ''} placeholder="+447700900123" /></label>
+          <label className="row" style={{ justifyContent: 'flex-start' }}><input type="checkbox" name="sms_consent" defaultChecked={!!c.sms_consent} style={{ width: 'auto' }} /><span className="small">This person agreed to receive marketing text messages</span></label>
           <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Custom fields (one per line, key=value). Use them in emails as {'{{key}}'}<textarea name="attributes" defaultValue={attrs} className="!min-h-[110px]" placeholder={'company=Acme\ncity=London'} /></label>
           <SubmitButton>Save contact</SubmitButton>
         </form>

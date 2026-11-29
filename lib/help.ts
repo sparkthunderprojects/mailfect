@@ -31,6 +31,11 @@ export const ARTICLES: Article[] = [
     'Admins manage everything, including team, billing, API keys and integrations. Editors create and send campaigns and manage contacts. Viewers can look but not change anything.',
     'Invite people from Team. You get a one-time link that works for 7 days; the person sets their own password.',
     'Turn on two-factor sign-in under Account & security using any authenticator app. The Audit log (admins) records who changed what.' ] },
+  { slug: 'sms-social-ai', title: 'Texts, social, ads, AI and the phone app', summary: 'The extras and what each one needs.', body: [
+    'Text messages (SMS/MMS) need a Twilio account; Write with AI needs an Anthropic key; Google sign-in needs a Google OAuth client. The Connect services screen shows what is connected and lists the exact steps.',
+    'Only text people who agreed to receive texts: tick "agreed to receive marketing text messages" on their profile. STOP replies switch people off automatically.',
+    'Social & ads: make a sent campaign public to get a shareable web page, and download a hashed audience file for Meta or Google ads. Download mailing labels for postcards.',
+    'To use Mailfect like an app, open it on your phone and choose Add to Home Screen.' ] },
   { slug: 'deliverability', title: 'Getting your emails into the inbox', summary: 'Sender setup and good habits.', body: [
     'Send from a domain you own with SPF and DKIM set up (in your email provider). Keep your From address consistent.',
     'Only email people who asked. Remove bounces and complaints (Mailfect does this automatically) and stop mailing people who never open.',

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Mail, BarChart3, ShieldCheck } from 'lucide-react';
 import { sessionClient } from '@/lib/supabase';
+import { headers } from 'next/headers';
 
 async function login(form: FormData) {
   'use server';
@@ -12,6 +13,14 @@ async function login(form: FormData) {
   const { data: aal } = await sessionClient().auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') redirect('/login/mfa');
   redirect('/brands');
+}
+
+async function google() {
+  'use server';
+  const h = headers();
+  const origin = (process.env['NEXT_PUBLIC_APP_URL'] ?? `https://${h.get('host')}`).replace(/\/$/, '');
+  const { data } = await sessionClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}/auth/callback`, skipBrowserRedirect: true } });
+  redirect(data?.url ?? '/login?error=sso');
 }
 
 export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
@@ -36,9 +45,12 @@ export default function LoginPage({ searchParams }: { searchParams: { error?: st
           <form action={login} className="stack">
             <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Email<input name="email" type="email" required autoComplete="email" placeholder="you@company.com" /></label>
             <label className="grid gap-1.5 text-[12px] font-medium text-ink-2">Password<input name="password" type="password" required autoComplete="current-password" placeholder="••••••••" /></label>
-            {searchParams.error && <span className="err text-[13px]">Email or password is incorrect.</span>}
+            {searchParams.error === 'notinvited' ? <span className="err text-[13px]">That Google account is not invited to any brand. Ask an admin for an invitation.</span>
+              : searchParams.error === 'sso' ? <span className="err text-[13px]">Google sign-in did not complete. Try again.</span>
+              : searchParams.error && <span className="err text-[13px]">Email or password is incorrect.</span>}
             <button className="!h-10">Sign in</button>
           </form>
+          {process.env['GOOGLE_LOGIN_ENABLED'] === '1' && <form action={google} className="mt-3"><button className="ghost !h-10 w-full">Sign in with Google</button></form>}
         </div>
       </div>
     </div>
