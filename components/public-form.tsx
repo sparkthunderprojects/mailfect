@@ -19,6 +19,7 @@ export function PublicForm({ form, kit, popup }: Props) {
   const input: React.CSSProperties = { width: '100%', padding: '11px 12px', border: '1px solid #d4d4d8', borderRadius: kit.radius, font: `15px ${kit.font}`, boxSizing: 'border-box', marginBottom: 10 };
   return (
     <div style={{ font: `15px/1.5 ${kit.font}`, color: kit.text, padding: 20, maxWidth: 440, margin: '0 auto' }}>
+      <style>{'html,body{background:#fff!important}'}</style>
       {popup && <button aria-label="Close" onClick={() => window.parent.postMessage('mailfect:close', '*')} style={{ float: 'right', border: 0, background: 'none', fontSize: 22, cursor: 'pointer' }}>×</button>}
       {kit.logo && /* eslint-disable-next-line @next/next/no-img-element */ <img src={kit.logo} alt="" style={{ maxWidth: 140, display: 'block', margin: '0 auto 12px' }} />}
       {state.kind === 'done' ? <p style={{ fontSize: 18, textAlign: 'center' }}>{state.msg}</p> : (
