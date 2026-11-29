@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { admin, sessionClient } from '@/lib/supabase';
 import { newApiKey } from '@/lib/tokens';
-import { sendToContact, type Brand, type Contact } from '@/lib/send';
+import { sendToContact, sendTest, type Brand, type Contact } from '@/lib/send';
+import { resolveSegment, type Rule, type RuleType } from '@/lib/segments';
 
 // Every action re-checks that the signed-in user belongs to the brand;
 // the service-role client is only used after that check passes.
@@ -88,9 +89,11 @@ export async function createApiKey(brandId: string, _prev: { key?: string }, for
 
 export async function createCampaign(brandId: string, slug: string, form: FormData) {
   await requireMember(brandId);
-  const listId = String(form.get('list_id') ?? '') || null;
+  const aud = String(form.get('audience') ?? '');
+  const listId = aud.startsWith('list:') ? aud.slice(5) : null;
+  const segmentId = aud.startsWith('segment:') ? aud.slice(8) : null;
   await admin().from('campaigns').insert({
-    brand_id: brandId, list_id: listId, name: String(form.get('name') ?? '').trim(),
+    brand_id: brandId, list_id: listId, segment_id: segmentId, name: String(form.get('name') ?? '').trim(),
     subject: String(form.get('subject') ?? '').trim(), html: String(form.get('html') ?? ''),
   });
   revalidatePath(`/b/${slug}`);
@@ -123,7 +126,16 @@ export async function sendCampaign(brandId: string, slug: string, campaignId: st
   }
 
   let contacts: Contact[] = [];
-  if (claimed.list_id) {
+  if (claimed.segment_id) {
+    const { data: seg } = await db.from('segments').select('match, rules').eq('id', claimed.segment_id).maybeSingle();
+    if (seg) {
+      const ids = await resolveSegment(db, brandId, seg.match, seg.rules as Rule[]);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data } = await db.from('contacts').select('*').in('id', ids.slice(i, i + 200));
+        contacts.push(...((data ?? []) as Contact[]));
+      }
+    }
+  } else if (claimed.list_id) {
     const { data } = await db.from('list_contacts').select('contacts(*)').eq('list_id', claimed.list_id);
     contacts = (data ?? []).map((r: any) => r.contacts).filter(Boolean);
   } else {
@@ -219,4 +231,60 @@ export async function updateBrand(brandId: string, slug: string, form: FormData)
   }).eq('id', brandId);
   revalidatePath(`/b/${slug}`, 'layout');
   redirect(`/b/${slug}/settings?saved=1`);
+}
+
+
+// ── Phase 1: test send, tags, custom fields, segments ─────────────────
+export async function sendTestCampaign(brandId: string, slug: string, campaignId: string) {
+  const user = await requireMember(brandId);
+  const db = admin();
+  const [{ data: c }, { data: brand }] = await Promise.all([
+    db.from('campaigns').select('subject, html').eq('id', campaignId).eq('brand_id', brandId).maybeSingle(),
+    db.from('brands').select('id, name, from_name, from_email, reply_to, physical_address').eq('id', brandId).single(),
+  ]);
+  if (!c || !brand || !user.email) redirect(`/b/${slug}/campaigns?test=err`);
+  const r = await sendTest({ brand: brand as Brand, to: user.email!, subject: c!.subject, html: c!.html });
+  redirect(`/b/${slug}/campaigns?test=${r.ok ? 'ok' : 'err'}`);
+}
+
+const cleanTag = (t: string) => t.trim().toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 40);
+
+export async function saveContact(brandId: string, slug: string, contactId: string, form: FormData) {
+  await requireMember(brandId);
+  const tags = [...new Set(String(form.get('tags') ?? '').split(',').map(cleanTag).filter(Boolean))].slice(0, 50);
+  const attributes: Record<string, string> = {};
+  for (const line of String(form.get('attributes') ?? '').split('\n')) {
+    const i = line.indexOf('=');
+    if (i < 1) continue;
+    const k = line.slice(0, i).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 40);
+    if (k) attributes[k] = line.slice(i + 1).trim().slice(0, 500);
+  }
+  await admin().from('contacts').update({
+    first_name: String(form.get('first_name') ?? '').trim() || null,
+    last_name: String(form.get('last_name') ?? '').trim() || null,
+    tags, attributes,
+  }).eq('id', contactId).eq('brand_id', brandId);
+  redirect(`/b/${slug}/contacts/${contactId}?saved=1`);
+}
+
+export async function createSegment(brandId: string, slug: string, form: FormData) {
+  await requireMember(brandId);
+  const name = String(form.get('name') ?? '').trim();
+  const match = form.get('match') === 'any' ? 'any' : 'all';
+  const valid: RuleType[] = ['tag', 'list', 'source', 'joined_days', 'opened_days', 'clicked_days', 'inactive_days'];
+  const rules: Rule[] = [];
+  for (let i = 1; i <= 4; i++) {
+    const type = String(form.get(`type${i}`) ?? '') as RuleType;
+    const value = String(form.get(`value${i}`) ?? '').trim();
+    if (valid.includes(type) && value) rules.push({ type, value });
+  }
+  if (!name || !rules.length) redirect(`/b/${slug}/segments?error=1`);
+  await admin().from('segments').upsert({ brand_id: brandId, name, match, rules }, { onConflict: 'brand_id,name' });
+  redirect(`/b/${slug}/segments?saved=1`);
+}
+
+export async function deleteSegment(brandId: string, slug: string, segmentId: string) {
+  await requireMember(brandId);
+  await admin().from('segments').delete().eq('id', segmentId).eq('brand_id', brandId);
+  revalidatePath(`/b/${slug}/segments`);
 }

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight } from 'lucide-react';
+import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight } from 'lucide-react';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +11,7 @@ const ITEMS = [
   { href: '', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/analytics', label: 'Analytics', icon: BarChart3 },
   { href: '/contacts', label: 'Contacts', icon: Users },
+  { href: '/segments', label: 'Segments', icon: Filter },
   { href: '/campaigns', label: 'Campaigns', icon: Send },
   { href: '/templates', label: 'Templates', icon: FileText },
   { href: '/automations', label: 'Automations', icon: Workflow },

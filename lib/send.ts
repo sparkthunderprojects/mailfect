@@ -86,3 +86,15 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
   await db.from('messages').update({ status: 'sent', resend_id: data.id }).eq('id', msg.id);
   return { ok: true, id: data.id };
 }
+
+// Sends a one-off preview to the signed-in person. Not recorded as a campaign message
+// and never touches a contact, so tests cannot affect reports or lists.
+export async function sendTest(a: { brand: Brand; to: string; subject: string; html: string }): Promise<{ ok: boolean; error?: string }> {
+  const vars = { first_name: 'Alex', last_name: 'Example', email: a.to, brand: a.brand.name };
+  const html = withFooter(merge(a.html, vars), { unsubscribeUrl: '#', address: a.brand.physical_address, brand: a.brand.name });
+  const { error } = await resend().emails.send({
+    from: `${a.brand.from_name} <${a.brand.from_email}>`, to: a.to,
+    subject: `[Test] ${merge(a.subject, vars, false)}`, html, replyTo: a.brand.reply_to ?? undefined,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}

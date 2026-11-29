@@ -11,7 +11,7 @@ const MSG: Record<string, string> = {
 
 export default async function Contacts({ params, searchParams }: {
   params: { slug: string };
-  searchParams: { q?: string; status?: string; page?: string; import?: string; n?: string; bad?: string };
+  searchParams: { q?: string; tag?: string; status?: string; page?: string; import?: string; n?: string; bad?: string };
 }) {
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
@@ -20,10 +20,12 @@ export default async function Contacts({ params, searchParams }: {
   const q = (searchParams.q ?? '').trim().replace(/[%,()]/g, '');
   const status = searchParams.status ?? '';
 
-  let query = db.from('contacts').select('id, email, first_name, last_name, status, source, created_at', { count: 'exact' })
+  let query = db.from('contacts').select('id, email, first_name, last_name, status, source, tags, created_at', { count: 'exact' })
     .eq('brand_id', brand.id).order('created_at', { ascending: false }).range((page - 1) * PAGE, page * PAGE - 1);
   if (q) query = query.or(`email.ilike.%${q}%,first_name.ilike.%${q}%,last_name.ilike.%${q}%`);
   if (status) query = query.eq('status', status);
+  const tag = (searchParams.tag ?? '').trim().toLowerCase();
+  if (tag) query = query.contains('tags', [tag]);
   const { data: rows, count } = await query;
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const qs = (p: number) => `?${new URLSearchParams({ ...(q && { q }), ...(status && { status }), page: String(p) })}`;
@@ -40,6 +42,7 @@ export default async function Contacts({ params, searchParams }: {
 
       <form className="filters card" method="get">
         <input name="q" placeholder="Search email or name" defaultValue={q} />
+        <input name="tag" placeholder="Tag" defaultValue={tag} />
         <select name="status" defaultValue={status}>
           <option value="">All statuses</option><option value="subscribed">Subscribed</option>
           <option value="unsubscribed">Unsubscribed</option><option value="bounced">Bounced</option><option value="complained">Complained</option>
@@ -48,11 +51,11 @@ export default async function Contacts({ params, searchParams }: {
       </form>
 
       <div className="card"><table>
-        <thead><tr><th>Email</th><th>Name</th><th>Status</th><th>Source</th><th /></tr></thead>
+        <thead><tr><th>Email</th><th>Name</th><th>Status</th><th>Tags</th><th>Source</th><th /></tr></thead>
         <tbody>{(rows ?? []).map((c) => (
           <tr key={c.id}>
-            <td>{c.email}</td><td>{[c.first_name, c.last_name].filter(Boolean).join(' ')}</td>
-            <td><span className="pill">{c.status}</span></td><td className="muted">{c.source}</td>
+            <td><Link href={`/b/${params.slug}/contacts/${c.id}`}>{c.email}</Link></td><td>{[c.first_name, c.last_name].filter(Boolean).join(' ')}</td>
+            <td><span className="pill">{c.status}</span></td><td>{(c.tags ?? []).map((t: string) => <span key={t} className="pill mr-1">{t}</span>)}</td><td className="muted">{c.source}</td>
             <td><form action={deleteContact.bind(null, brand.id, params.slug, c.id)}><button className="ghost">Delete</button></form></td>
           </tr>
         ))}</tbody>
