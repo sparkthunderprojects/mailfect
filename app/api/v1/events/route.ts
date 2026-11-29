@@ -3,6 +3,7 @@ import { admin } from '@/lib/supabase';
 import { brandFromRequest } from '@/lib/apikey';
 import { sendToContact, sendConfirmation, type Brand, type Contact } from '@/lib/send';
 import { enrollContact } from '@/lib/journeys';
+import { emit } from '@/lib/webhooks';
 
 // Other apps (Knightverge, Miss Petty, ...) call this when something happens:
 //   POST /api/v1/events
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
 
   let journeysJoined = 0;
   if (contact.status !== 'pending') {
-    if (createdNow) journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'signup' });
+    if (createdNow) { journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'signup' }); await emit(brand.id, 'contact.subscribed', { email, contact_id: contact.id, source: event }); }
     journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'event', value: event });
   }
 

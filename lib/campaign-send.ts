@@ -6,6 +6,7 @@ import { signUnsubscribe } from './tokens';
 import { applyConditions } from './builder';
 import { expandRss } from './rss';
 import { addUtm } from './utm';
+import { emit } from './webhooks';
 import { resolveSegment, type Rule } from './segments';
 
 type Campaign = {
@@ -134,6 +135,7 @@ export async function runCampaign(db: SupabaseClient, campaignId: string): Promi
   }
   const r = await deliver(db, brand as Brand, camp, audience, null);
   await db.from('campaigns').update({ status: 'sent', sent_at: new Date().toISOString(), recipient_count: r.sent }).eq('id', campaignId);
+  await emit((brand as Brand).id, 'campaign.sent', { campaign_id: campaignId, name: camp.name, recipients: r.sent });
   return { ok: true };
 }
 

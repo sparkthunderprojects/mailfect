@@ -1,5 +1,6 @@
 import { admin } from '@/lib/supabase';
 import { verifyUnsubscribe } from '@/lib/tokens';
+import { emit } from '@/lib/webhooks';
 
 const page = (msg: string) =>
   new Response(
@@ -11,10 +12,11 @@ const page = (msg: string) =>
 async function unsubscribe(token: string) {
   const id = verifyUnsubscribe(token);
   if (!id) return false;
-  const { error } = await admin()
+  const { data, error } = await admin()
     .from('contacts')
     .update({ status: 'unsubscribed', unsubscribed_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id).select('brand_id, email').maybeSingle();
+  if (data) await emit(data.brand_id, 'contact.unsubscribed', { email: data.email, contact_id: id });
   return !error;
 }
 

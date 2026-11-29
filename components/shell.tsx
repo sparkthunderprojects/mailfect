@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks, LineChart } from 'lucide-react';
+import { Filter, BarChart3, ChevronRight, ChevronsLeft, ChevronsRight, FileText, LayoutDashboard, LogOut, Menu, Send, Settings, Users, Workflow, X, ArrowLeftRight, ImageIcon, GitBranch, ClipboardList, Globe, ListChecks, LineChart, Plug } from 'lucide-react';
 import { ThemeToggle } from './theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +20,7 @@ const ITEMS = [
   { href: '/forms', label: 'Forms', icon: ClipboardList },
   { href: '/pages', label: 'Pages', icon: Globe },
   { href: '/surveys', label: 'Surveys', icon: ListChecks },
+  { href: '/integrations', label: 'Integrations', icon: Plug },
   { href: '/media', label: 'Media', icon: ImageIcon },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];

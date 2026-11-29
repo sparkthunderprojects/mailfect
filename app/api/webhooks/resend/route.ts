@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
 import { admin } from '@/lib/supabase';
+import { emit, EVENTS } from '@/lib/webhooks';
 
 // Resend -> Mailfect delivery events. Signature is verified with the
 // webhook signing secret before anything is trusted.
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   const resendId = evt.data.email_id;
   if (!resendId) return NextResponse.json({ ok: true });
 
-  const { data: msg } = await db.from('messages').select('id, contact_id').eq('resend_id', resendId).maybeSingle();
+  const { data: msg } = await db.from('messages').select('id, contact_id, brand_id, to_email, campaign_id').eq('resend_id', resendId).maybeSingle();
   if (!msg) return NextResponse.json({ ok: true });
 
   const svixId = req.headers.get('svix-id') ?? null;
@@ -40,5 +41,6 @@ export async function POST(req: Request) {
   if ((s === 'bounced' || s === 'complained') && msg.contact_id) {
     await db.from('contacts').update({ status: s }).eq('id', msg.contact_id);
   }
+  if ((EVENTS as readonly string[]).includes(evt.type) && msg.brand_id) await emit(msg.brand_id, evt.type as (typeof EVENTS)[number], { email: msg.to_email, contact_id: msg.contact_id, campaign_id: msg.campaign_id, message_id: msg.id });
   return NextResponse.json({ ok: true });
 }

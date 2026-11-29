@@ -1,3 +1,4 @@
+import { emit } from './webhooks';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { enrollContact } from './journeys';
 import { sendConfirmation, type Brand, type Contact } from './send';
@@ -50,7 +51,7 @@ export async function submitForm(db: SupabaseClient, form: Form, input: { email?
   }
   if (created) {
     if (brand.double_opt_in) await sendConfirmation(brand as Brand, contact as Contact);
-    else await enrollContact(db, brand.id, contact!.id, { type: 'signup' });
+    else { await enrollContact(db, brand.id, contact!.id, { type: 'signup' }); await emit(brand.id, 'contact.subscribed', { email, contact_id: contact!.id, source: `form:${form.slug}` }); }
   }
   return { ok: true as const, redirect: form.redirect_url, pending: created && !!brand.double_opt_in };
 }

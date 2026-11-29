@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { emit } from './webhooks';
+
 const WINDOW_DAYS = 30;
 
 // Records a sale and credits it to the campaign whose email this contact clicked most recently
@@ -26,5 +28,6 @@ export async function recordRevenue(db: SupabaseClient, brandId: string, a: { em
     amount: Math.round(a.amount * 100) / 100, currency: (a.currency ?? 'GBP').toUpperCase().slice(0, 3), campaign_id: campaignId, occurred_at: when.toISOString(),
   }).select('id, campaign_id').single();
   if (error) return error.code === '23505' ? { ok: true as const, duplicate: true as const, campaign_id: null } : { ok: false as const, error: error.message };
+  await emit(brandId, 'order.recorded', { email, amount: Math.round(a.amount * 100) / 100, currency: (a.currency ?? 'GBP').toUpperCase().slice(0, 3), order_ref: a.order_ref ?? null, campaign_id: data.campaign_id });
   return { ok: true as const, id: data.id, campaign_id: data.campaign_id as string | null };
 }
