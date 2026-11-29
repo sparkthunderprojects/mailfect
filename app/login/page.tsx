@@ -18,7 +18,7 @@ async function login(form: FormData) {
 async function google() {
   'use server';
   const h = await headers();
-  const origin = (process.env['NEXT_PUBLIC_APP_URL'] ?? `https://${h.get('host')}`).replace(/\/$/, '');
+  const origin = `https://${h.get('host')}`;
   const { data } = await sessionClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${origin}/auth/callback`, skipBrowserRedirect: true } });
   redirect(data?.url ?? '/login?error=sso');
 }
