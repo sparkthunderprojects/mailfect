@@ -32,6 +32,8 @@ export default async function FormPage(
         <input name="success_message" defaultValue={f.success_message} placeholder="Message after signing up" />
         <input name="redirect_url" defaultValue={f.redirect_url ?? ''} placeholder="Redirect to this URL after signing up (optional)" />
         <label className="muted small">Add sign-ups to list<select name="list_id" defaultValue={f.list_id ?? ''}><option value="">(no list)</option>{(lists ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label className="muted small">Consent wording shown under the button (leave empty for the standard wording)<textarea name="consent_text" rows={2} defaultValue={f.consent_text ?? ''} placeholder="By subscribing you agree to receive emails from Knightverge. You can unsubscribe at any time." /></label>
+        <input name="privacy_url" defaultValue={f.privacy_url ?? ''} placeholder="Privacy policy link (https://…) shown next to the wording" />
         <input name="tag" defaultValue={f.tag ?? ''} placeholder="Tag sign-ups with (optional, can start a journey)" />
         <label className="row" style={{ justifyContent: 'flex-start' }}><input type="checkbox" name="collect_name" defaultChecked={f.collect_name} style={{ width: 'auto' }} /><span>Ask for first name</span></label>
         <label className="muted small">Pop-up delay (seconds)<input name="popup_delay_seconds" type="number" min={0} max={120} defaultValue={f.popup_delay_seconds} /></label>

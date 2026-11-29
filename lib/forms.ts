@@ -17,10 +17,13 @@ export function throttled(ip: string, max = 12, windowMs = 60_000): boolean {
   return list.length > max;
 }
 
-type Form = { id: string; brand_id: string; slug: string; list_id: string | null; tag: string | null; success_message: string; redirect_url: string | null; status: string };
+type Form = { id: string; brand_id: string; slug: string; list_id: string | null; tag: string | null; success_message: string; redirect_url: string | null; status: string; consent_text: string | null; privacy_url: string | null };
+export type Meta = { ip?: string; ua?: string; url?: string };
+
+export const defaultConsent = (brand: string) => `By subscribing you agree to receive emails from ${brand}. You can unsubscribe at any time.`;
 
 // Creates (or finds) the contact behind a form sign-up. Never re-subscribes someone who unsubscribed.
-export async function submitForm(db: SupabaseClient, form: Form, input: { email?: string; first_name?: string; last_name?: string; website?: string }) {
+export async function submitForm(db: SupabaseClient, form: Form, input: { email?: string; first_name?: string; last_name?: string; website?: string }, meta: Meta = {}) {
   if (input.website) return { ok: true as const }; // honeypot: bots fill the hidden field; pretend success
   const email = (input.email ?? '').trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false as const, error: 'Please enter a valid email address.' };
@@ -34,6 +37,8 @@ export async function submitForm(db: SupabaseClient, form: Form, input: { email?
   let created = false;
   if (!contact) {
     const { data: c, error } = await db.from('contacts').insert({
+      consent_ip: meta.ip?.slice(0, 64) ?? null, consent_user_agent: meta.ua?.slice(0, 300) ?? null, consent_url: meta.url?.slice(0, 300) ?? null,
+      consent_text: (form.consent_text?.trim() || defaultConsent(brand.name)).slice(0, 600),
       brand_id: brand.id, email, source: `form:${form.slug}`, status: brand.double_opt_in ? 'pending' : 'subscribed',
       first_name: (input.first_name ?? '').trim().slice(0, 80) || null, last_name: (input.last_name ?? '').trim().slice(0, 80) || null,
       consented_at: brand.double_opt_in ? null : new Date().toISOString(),
@@ -42,6 +47,12 @@ export async function submitForm(db: SupabaseClient, form: Form, input: { email?
     contact = c; created = true;
   }
   const status = (contact as Contact).status;
+  // Still waiting for confirmation: send the email again (at most once every 10 minutes).
+  if (!created && status === 'pending') {
+    const last = (contact as any).confirmation_sent_at ? new Date((contact as any).confirmation_sent_at).getTime() : 0;
+    if (Date.now() - last > 10 * 60_000) await sendConfirmation(brand as Brand, contact as Contact);
+    return { ok: true as const, redirect: form.redirect_url, pending: true };
+  }
   if (['unsubscribed', 'bounced', 'complained'].includes(status)) return { ok: true as const, redirect: form.redirect_url }; // never re-subscribe silently
 
   if (form.list_id) await db.from('list_contacts').upsert({ list_id: form.list_id, contact_id: contact!.id }, { onConflict: 'list_id,contact_id', ignoreDuplicates: true });

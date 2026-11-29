@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 
-type Props = { form: { id: string; title: string; description: string; button: string; collectName: boolean; redirect: string | null }; kit: { primary: string; text: string; font: string; radius: number; logo: string }; popup: boolean };
+type Props = { form: { id: string; title: string; description: string; button: string; collectName: boolean; redirect: string | null; consent: string; privacyUrl: string | null }; kit: { primary: string; text: string; font: string; radius: number; logo: string }; popup: boolean };
 
 export function PublicForm({ form, kit, popup }: Props) {
   const [state, setState] = useState<{ kind: 'idle' | 'busy' | 'done' | 'err'; msg?: string }>({ kind: 'idle' });
@@ -30,6 +30,7 @@ export function PublicForm({ form, kit, popup }: Props) {
           <input name="email" type="email" required placeholder="Email address" autoComplete="email" style={input} />
           <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: '-9999px', opacity: 0 }} />
           <button disabled={state.kind === 'busy'} style={{ width: '100%', padding: '12px', background: kit.primary, color: '#fff', border: 0, borderRadius: kit.radius, font: `600 16px ${kit.font}`, cursor: 'pointer' }}>{state.kind === 'busy' ? 'Please wait…' : form.button}</button>
+          <p style={{ fontSize: 12, opacity: 0.75, margin: '10px 0 0' }}>{form.consent}{form.privacyUrl && <> <a href={form.privacyUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>Privacy policy</a>.</>}</p>
           {state.kind === 'err' && <p role="alert" style={{ color: '#b91c1c', margin: '10px 0 0' }}>{state.msg}</p>}
         </form>
       )}

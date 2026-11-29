@@ -12,13 +12,13 @@ export async function GET(_: Request, props: { params: Promise<{ token: string }
   if (!verifyConfirm(params.token)) return page('<h2>Link not valid</h2>');
   return page('<h2>Confirm your subscription</h2><p>One click and you are on the list.</p><form method="post"><button style="padding:10px 20px;font-size:16px;cursor:pointer">Yes, subscribe me</button></form>');
 }
-export async function POST(_: Request, props: { params: Promise<{ token: string }> }) {
+export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
   const params = await props.params;
   const id = verifyConfirm(params.token);
   if (!id) return page('<h2>Link not valid</h2>');
   const db = admin();
   const { data: done, error } = await db.from('contacts')
-    .update({ status: 'subscribed', consented_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending').select('brand_id').maybeSingle();
+    .update({ status: 'subscribed', consented_at: new Date().toISOString(), confirmed_ip: (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim().slice(0, 64) || null, confirmed_user_agent: (req.headers.get('user-agent') ?? '').slice(0, 300) || null }).eq('id', id).eq('status', 'pending').select('brand_id').maybeSingle();
   if (done) await enrollContact(db, done.brand_id, id, { type: 'signup' }); // a double opt-in contact joins sign-up journeys once confirmed
   return page(error ? '<h2>Something went wrong</h2>' : "<h2>You're subscribed</h2><p>Thank you for confirming.</p>");
 }

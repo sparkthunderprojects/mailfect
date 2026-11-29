@@ -24,6 +24,7 @@ export async function updateForm(brandId: string, slug: string, id: string, f: F
   await admin().from('forms').update({
     name: v(f, 'name'), title: v(f, 'title'), description: v(f, 'description'), button_label: v(f, 'button_label') || 'Subscribe',
     success_message: v(f, 'success_message') || 'Thanks for subscribing!', redirect_url: /^https?:\/\//.test(redirectUrl) ? redirectUrl : null,
+    consent_text: v(f, 'consent_text').slice(0, 600) || null, privacy_url: /^https?:\/\//.test(v(f, 'privacy_url')) ? v(f, 'privacy_url') : null,
     list_id: v(f, 'list_id') || null, tag: v(f, 'tag').toLowerCase().replace(/[^a-z0-9 _-]/g, '') || null,
     collect_name: f.get('collect_name') === 'on', status: f.get('status') === 'paused' ? 'paused' : 'active',
     popup_delay_seconds: Math.min(120, Math.max(0, Number(v(f, 'popup_delay_seconds')) || 5)),
