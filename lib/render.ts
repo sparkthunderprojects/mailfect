@@ -18,6 +18,12 @@ export function withFooter(html: string, opts: { unsubscribeUrl: string; prefere
   ${opts.address ? esc(opts.address) + '<br>' : ''}
   ${opts.preferencesUrl ? `<a href="${opts.preferencesUrl}" style="color:#777">Update preferences</a> &nbsp;·&nbsp; ` : ''}<a href="${opts.unsubscribeUrl}" style="color:#777">Unsubscribe</a>
 </div>`;
+  // A template can place the footer itself with <!--footer-->, inside its own
+  // dark or coloured container; it then gets colours that suit a dark design.
+  if (html.includes('<!--footer-->')) {
+    const dark = footer.replace('margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5', 'padding-top:16px;border-top:1px solid #26262a').replace(/#777/g, '#8e8a7f');
+    return html.replace('<!--footer-->', dark);
+  }
   return html.includes('</body>') ? html.replace('</body>', `${footer}</body>`) : html + footer;
 }
 
