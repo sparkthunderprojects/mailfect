@@ -28,7 +28,7 @@ export default async function LoginPage(props: { searchParams: Promise<{ error?:
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="v-aurora hidden flex-col justify-between bg-[#090B11] p-12 text-white lg:flex">
-        <div className="relative z-10 flex items-center gap-2.5"><span className="v-brand-gradient grid h-9 w-9 place-items-center rounded-md font-bold">M</span><span className="text-[18px] font-semibold tracking-[-0.02em]">Mailfect</span></div>
+        <div className="relative z-10 flex items-center gap-2.5"><span className="v-brand-gradient grid h-9 w-9 place-items-center rounded-md font-bold">S</span><span className="text-[18px] font-semibold tracking-[-0.02em]">Sparkcampaign</span></div>
         <div className="relative z-10 max-w-md space-y-8">
           <h2 className="!m-0 text-[34px] font-semibold leading-[1.15] tracking-[-0.03em] !text-white">One email platform for every brand you run.</h2>
           <ul className="space-y-4 text-[14px] text-white/75">
@@ -37,7 +37,7 @@ export default async function LoginPage(props: { searchParams: Promise<{ error?:
             <li className="flex gap-3"><ShieldCheck size={18} className="mt-0.5 shrink-0" /> Consent-first sending with one-click unsubscribe.</li>
           </ul>
         </div>
-        <div className="relative z-10 text-[12px] text-white/40">© Mailfect</div>
+        <div className="relative z-10 text-[12px] text-white/40">© Sparkcampaign</div>
       </div>
       <div className="grid place-items-center p-6">
         <div className="w-full max-w-[380px]">

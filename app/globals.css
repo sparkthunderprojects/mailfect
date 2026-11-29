@@ -168,7 +168,7 @@
   .v-skeleton { animation: none; }
 }
 
-/* ---- Mailfect page primitives (restyled with Vantage tokens) ---- */
+/* ---- Sparkcampaign page primitives (restyled with Vantage tokens) ---- */
 @layer components {
   main.page { @apply mx-auto max-w-[1200px]; }
   h1 { @apply text-[24px] font-semibold leading-8 tracking-[-0.02em] text-ink-1; }

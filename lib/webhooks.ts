@@ -36,7 +36,7 @@ async function post(ep: { id: string; brand_id: string; url: string; secret: str
   try {
     const res = await fetch(ep.url, {
       method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(5000),
-      headers: { 'content-type': 'application/json', 'user-agent': 'Mailfect-Webhooks/1.0', 'x-mailfect-event': event, 'x-mailfect-timestamp': ts, 'x-mailfect-signature': sign(ep.secret, ts, body) },
+      headers: { 'content-type': 'application/json', 'user-agent': 'Sparkcampaign-Webhooks/1.0', 'x-sparkcampaign-event': event, 'x-sparkcampaign-timestamp': ts, 'x-sparkcampaign-signature': sign(ep.secret, ts, body) },
       body,
     });
     status = res.status;
@@ -55,4 +55,4 @@ export async function emit(brandId: string, event: (typeof EVENTS)[number], data
   } catch { /* swallow */ }
 }
 
-export const pingEndpoint = (ep: { id: string; brand_id: string; url: string; secret: string }) => post(ep, 'webhook.test', { message: 'Hello from Mailfect' });
+export const pingEndpoint = (ep: { id: string; brand_id: string; url: string; secret: string }) => post(ep, 'webhook.test', { message: 'Hello from Sparkcampaign' });

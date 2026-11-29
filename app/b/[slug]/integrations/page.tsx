@@ -29,7 +29,7 @@ export default async function Integrations(
       {searchParams.ping && (searchParams.ping === 'ok' ? <p className="ok">Test event delivered.</p> : <p className="err">Test failed: {searchParams.ping}</p>)}
 
       <h2>Webhooks (send events out)</h2>
-      <p className="muted small">Mailfect POSTs JSON to your address when something happens. Works with Zapier ("Catch Hook"), Make, n8n or your own code. Each request carries <code>X-Mailfect-Signature</code> = <code>sha256=HMAC(secret, timestamp + "." + body)</code> and <code>X-Mailfect-Timestamp</code>.</p>
+      <p className="muted small">Sparkcampaign POSTs JSON to your address when something happens. Works with Zapier ("Catch Hook"), Make, n8n or your own code. Each request carries <code>X-Sparkcampaign-Signature</code> = <code>sha256=HMAC(secret, timestamp + "." + body)</code> and <code>X-Sparkcampaign-Timestamp</code>.</p>
       {(eps.data ?? []).map((e) => (
         <div key={e.id} className="card stack">
           <div className="row"><strong style={{ overflowWrap: 'anywhere' }}>{e.url}</strong><span className="pill">{e.active ? 'active' : 'paused'}</span></div>
@@ -56,7 +56,7 @@ export default async function Integrations(
         {!(dels.data ?? []).length && <p className="muted">Nothing sent yet.</p>}</div>
 
       <h2>Online shops</h2>
-      <p className="muted small">Shopify and WooCommerce tell Mailfect about customers and orders. Orders are credited to the campaign the customer last clicked (Reports → Revenue). Only people who tick the marketing box at checkout are added as subscribers (Shopify); WooCommerce has no such tick-box, so turn "add customers" off unless your checkout asks for consent.</p>
+      <p className="muted small">Shopify and WooCommerce tell Sparkcampaign about customers and orders. Orders are credited to the campaign the customer last clicked (Reports → Revenue). Only people who tick the marketing box at checkout are added as subscribers (Shopify); WooCommerce has no such tick-box, so turn "add customers" off unless your checkout asks for consent.</p>
       {(shops.data ?? []).map((s) => (
         <div key={s.id} className="card stack">
           <div className="row"><strong>{s.kind === 'shopify' ? 'Shopify' : 'WooCommerce'}</strong><span className="muted small">{s.last_event_at ? `last event ${new Date(s.last_event_at).toLocaleString()}` : 'no events yet'}</span></div>

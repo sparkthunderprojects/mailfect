@@ -2,7 +2,7 @@ export type Article = { slug: string; title: string; summary: string; body: stri
 // Plain paragraphs; a line starting with "• " becomes a bullet.
 export const ARTICLES: Article[] = [
   { slug: 'first-campaign', title: 'Send your first campaign', summary: 'From a blank page to a delivered email.', body: [
-    'First add a postal address under Settings. It is a legal requirement for marketing email, and Mailfect will refuse to send without it.',
+    'First add a postal address under Settings. It is a legal requirement for marketing email, and Sparkcampaign will refuse to send without it.',
     'Add contacts (Contacts → Import, or collect sign-ups with a Form). Then go to Campaigns, create one, and click "Open in builder" to design it with blocks.',
     'Always use "Send test to me" first. When you are happy, choose an audience (everyone, a list or a segment) and either Send now or pick a time to schedule it.',
     '• Scheduled times use your own local time.',
@@ -35,10 +35,10 @@ export const ARTICLES: Article[] = [
     'Text messages (SMS/MMS) need a Twilio account; Write with AI needs an Anthropic key; Google sign-in needs a Google OAuth client. The Connect services screen shows what is connected and lists the exact steps.',
     'Only text people who agreed to receive texts: tick "agreed to receive marketing text messages" on their profile. STOP replies switch people off automatically.',
     'Social & ads: make a sent campaign public to get a shareable web page, and download a hashed audience file for Meta or Google ads. Download mailing labels for postcards.',
-    'To use Mailfect like an app, open it on your phone and choose Add to Home Screen.' ] },
+    'To use Sparkcampaign like an app, open it on your phone and choose Add to Home Screen.' ] },
   { slug: 'deliverability', title: 'Getting your emails into the inbox', summary: 'Sender setup and good habits.', body: [
     'Send from a domain you own with SPF and DKIM set up (in your email provider). Keep your From address consistent.',
-    'Only email people who asked. Remove bounces and complaints (Mailfect does this automatically) and stop mailing people who never open.',
+    'Only email people who asked. Remove bounces and complaints (Sparkcampaign does this automatically) and stop mailing people who never open.',
     'Avoid all-capital subjects, lots of exclamation marks and image-only emails.',
     'Every draft campaign shows a deliverability check with a risk score and what to fix. The Deliverability screen checks your SPF, DKIM and DMARC records and tracks bounce and complaint rates (aim for bounces under 2% and complaints under 0.1%).',
     'Ramp up gradually on a new domain or after a long pause: start with your most engaged people. A dedicated IP is only worth considering at several thousand emails a day; see the Deliverability screen.' ] },

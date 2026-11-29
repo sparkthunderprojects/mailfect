@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SwRegister } from '@/components/sw-register';
 
-export const metadata = { title: 'Mailfect', description: 'Email marketing and transactional email for every brand', applicationName: 'Mailfect', appleWebApp: { capable: true, title: 'Mailfect', statusBarStyle: 'default' as const }, icons: { apple: '/icons/apple-touch-icon.png' } };
+export const metadata = { title: 'Sparkcampaign', description: 'Email marketing and transactional email for every brand', applicationName: 'Sparkcampaign', appleWebApp: { capable: true, title: 'Sparkcampaign', statusBarStyle: 'default' as const }, icons: { apple: '/icons/apple-touch-icon.png' } };
 export const viewport = { themeColor: '#6366f1', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

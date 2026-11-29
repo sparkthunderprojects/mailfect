@@ -29,7 +29,7 @@ export default async function Social(props: { params: Promise<{ slug: string }> 
 
       <h2>Reach your subscribers with ads</h2>
       <div className="card stack">
-        <p className="small">Download your subscribers as a <b>hashed</b> audience file (emails are lowercased and turned into SHA-256 fingerprints, so the real addresses never leave Mailfect). Upload it to Meta (Facebook & Instagram) as a Custom Audience, or to Google Ads as a Customer Match list, to show ads to the same people or to find lookalikes.</p>
+        <p className="small">Download your subscribers as a <b>hashed</b> audience file (emails are lowercased and turned into SHA-256 fingerprints, so the real addresses never leave Sparkcampaign). Upload it to Meta (Facebook & Instagram) as a Custom Audience, or to Google Ads as a Customer Match list, to show ads to the same people or to find lookalikes.</p>
         <p className="muted small">Only upload people who agreed to hear from you, and make sure your privacy policy says you use their details for advertising. Each network's terms apply.</p>
         <a href={`/b/${params.slug}/contacts/export-ads`}><button type="button">Download hashed audience (CSV)</button></a>
       </div>
@@ -37,7 +37,7 @@ export default async function Social(props: { params: Promise<{ slug: string }> 
       <h2>Postcards and printed mail</h2>
       <div className="card stack">
         <p className="small">Store each person's address as custom fields on their contact profile: <code>address_line1</code>, <code>address_line2</code>, <code>city</code>, <code>region</code>, <code>postcode</code>, <code>country</code> (one per line, key=value). Then download mailing labels to give to a print or mail-merge service.</p>
-        <p className="muted small">Mailfect does not send postcards itself: that needs an account with a print-mail service (see Connect services). Check you have a lawful basis to post to people.</p>
+        <p className="muted small">Sparkcampaign does not send postcards itself: that needs an account with a print-mail service (see Connect services). Check you have a lawful basis to post to people.</p>
         <a href={`/b/${params.slug}/contacts/export-labels`}><button type="button" className="ghost">Download mailing labels (CSV)</button></a>
       </div>
     </>

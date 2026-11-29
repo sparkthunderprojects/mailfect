@@ -34,7 +34,7 @@ function Sidebar({ brand, collapsed, onNavigate }: { brand: { name: string; slug
     <div className="flex h-full flex-col gap-1 p-3">
       <Link href="/brands" onClick={onNavigate} className={cn('mb-2 flex items-center gap-2.5 px-2 py-2 !text-ink-1', collapsed && 'justify-center px-0')}>
         <span className="v-brand-gradient grid h-8 w-8 shrink-0 place-items-center rounded-md text-[14px] font-bold text-white">M</span>
-        {!collapsed && <span className="text-[16px] font-semibold tracking-[-0.02em]">Mailfect</span>}
+        {!collapsed && <span className="text-[16px] font-semibold tracking-[-0.02em]">Sparkcampaign</span>}
       </Link>
       {!collapsed && (
         <Link href="/brands" onClick={onNavigate} className="v-card mb-3 flex items-center gap-2.5 p-2.5 !text-ink-1 hover:!border-line-strong">

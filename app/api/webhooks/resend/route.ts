@@ -3,7 +3,7 @@ import { Webhook } from 'svix';
 import { admin } from '@/lib/supabase';
 import { emit, EVENTS } from '@/lib/webhooks';
 
-// Resend -> Mailfect delivery events. Signature is verified with the
+// Resend -> Sparkcampaign delivery events. Signature is verified with the
 // webhook signing secret before anything is trusted.
 export async function POST(req: Request) {
   const raw = await req.text();

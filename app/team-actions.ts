@@ -26,7 +26,7 @@ export async function inviteMember(brandId: string, slug: string, form: FormData
   if (form.get('send_email') === 'on') {
     const { data: b } = await db.from('brands').select('name, from_name, from_email').eq('id', brandId).single();
     if (b) {
-      const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2>You're invited to ${b.name} on Mailfect</h2><p>${user.email} invited you as <b>${role}</b>.</p><p><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">Accept invitation</a></p><p style="color:#777;font-size:12px">The link works once and expires in 7 days.</p></div>`;
+      const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px"><h2>You're invited to ${b.name} on Sparkcampaign</h2><p>${user.email} invited you as <b>${role}</b>.</p><p><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none">Accept invitation</a></p><p style="color:#777;font-size:12px">The link works once and expires in 7 days.</p></div>`;
       const r = await resend().emails.send({ from: `${b.from_name} <${b.from_email}>`, to: email, subject: `You're invited to ${b.name}`, html });
       mailed = !r.error;
     }

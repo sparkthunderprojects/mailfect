@@ -7,7 +7,7 @@ export default async function Home() {
   return (
     <main className="page themed min-h-screen px-4 py-10 lg:px-6">
       <div className="row">
-        <div><h1>Mailfect</h1><p className="muted">One platform, every brand you run.</p></div>
+        <div><h1>Sparkcampaign</h1><p className="muted">One platform, every brand you run.</p></div>
         <form action={signOut}><button className="ghost">Sign out</button></form>
       </div>
 

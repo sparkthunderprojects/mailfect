@@ -1,4 +1,4 @@
-# Mailfect
+# Sparkcampaign
 
 Multi-brand email marketing and transactional email, built on Next.js, Supabase and Resend.
 One install serves every business: each **brand** has its own sending address, contacts, lists,
@@ -14,7 +14,7 @@ curl -X POST https://YOUR-MAILFECT-URL/api/v1/events \
   -d '{"event":"user.signed_up","email":"fan@example.com","first_name":"Ada","event_id":"<unique id>"}'
 ```
 
-Mailfect upserts the contact, then runs every enabled automation for that event (for example the
+Sparkcampaign upserts the contact, then runs every enabled automation for that event (for example the
 "Welcome" template). `event_id` makes retries safe: the same event never sends twice.
 
 Transactional sends by template name: `POST /api/v1/send` with

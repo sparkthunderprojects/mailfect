@@ -5,7 +5,7 @@ const strip = (s: string) => dec(s).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
 
 async function fetchItems(feed: string, count: number) {
   try {
-    const res = await fetch(feed, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Mailfect/1.0' } });
+    const res = await fetch(feed, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'Sparkcampaign/1.0' } });
     if (!res.ok) return [];
     const xml = (await res.text()).slice(0, 500_000);
     const blocks = xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/g) ?? [];

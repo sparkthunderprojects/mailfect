@@ -3,7 +3,7 @@ import { admin } from '@/lib/supabase';
 import { verifyStripe } from '@/lib/billing';
 import { optionalEnv } from '@/lib/env';
 
-// Stripe -> Mailfect. Add this URL in Stripe (Developers > Webhooks) for:
+// Stripe -> Sparkcampaign. Add this URL in Stripe (Developers > Webhooks) for:
 // checkout.session.completed, customer.subscription.updated, customer.subscription.deleted
 export async function POST(req: Request) {
   const secret = optionalEnv('STRIPE_WEBHOOK_SECRET');

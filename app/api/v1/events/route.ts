@@ -10,7 +10,7 @@ import { emit } from '@/lib/webhooks';
 //   Authorization: Bearer mfk_...
 //   { "event": "user.signed_up", "email": "a@b.com", "first_name": "Ada",
 //     "event_id": "<unique id, e.g. auth user id>", "data": { ... } }
-// Mailfect upserts the contact, then runs every enabled automation for that
+// Sparkcampaign upserts the contact, then runs every enabled automation for that
 // event (e.g. send the welcome template). event_id makes retries safe.
 export async function POST(req: Request) {
   let brand;

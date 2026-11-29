@@ -2,7 +2,7 @@ import { admin } from '@/lib/supabase';
 import { optionalEnv } from '@/lib/env';
 import { smsKeyword, validTwilioSignature, normalisePhone } from '@/lib/sms';
 
-// Twilio -> Mailfect: set this as the "A message comes in" webhook (HTTP POST) on your number or messaging service.
+// Twilio -> Sparkcampaign: set this as the "A message comes in" webhook (HTTP POST) on your number or messaging service.
 // STOP-style replies switch SMS off for that number everywhere; START switches it back on.
 const xml = (m = '') => new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${m}</Response>`, { headers: { 'content-type': 'text/xml' } });
 
