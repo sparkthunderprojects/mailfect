@@ -12,7 +12,7 @@ export async function GET(_: Request, props: { params: Promise<{ token: string }
   if (!id) return invalid();
   const kit = await kitForContact(id);
   return brandedPage(kit, 'Confirm your subscription', `<h1>One last step</h1><p class="lead">You're almost inside ${kit.name}. Confirm your email address to join the universe.</p>
-<form method="post"><button>Yes, subscribe me</button></form><p class="muted" style="margin-top:22px">If this wasn't you, just close this page and nothing will happen. You can unsubscribe at any time.</p>`, 200, true);
+<form method="post"><button>Yes, subscribe me</button></form><p class="muted" style="margin-top:22px">If this wasn't you, just close this page and nothing will happen. You can unsubscribe at any time.</p>`);
 }
 export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
   const params = await props.params;
