@@ -20,7 +20,7 @@ export default async function MediaPage({ params }: { params: { slug: string } }
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={m.url} alt={m.name} style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6 }} />
             <div className="small" style={{ margin: '6px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-            <input readOnly value={m.url} onFocus={(e) => e.currentTarget.select()} style={{ fontSize: 11 }} />
+            <input readOnly value={m.url} style={{ fontSize: 11 }} />
             <form action={deleteMedia.bind(null, brand.id, params.slug, m.id)} style={{ marginTop: 6 }}><SubmitButton className="ghost" pending="Deleting…">Delete</SubmitButton></form>
           </div>
         ))}
