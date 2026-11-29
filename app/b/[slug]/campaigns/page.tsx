@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { sessionClient } from '@/lib/supabase';
 import { createCampaign, sendCampaign, sendTestCampaign } from '@/app/actions';
 import { SubmitButton } from '@/components/submit-button';
+import { startCampaignFromStarter } from '@/app/builder-actions';
+import { STARTERS } from '@/lib/starters';
 
 export default async function Campaigns({ params, searchParams }: { params: { slug: string }; searchParams: { test?: string } }) {
   const db = sessionClient();
@@ -31,7 +33,14 @@ export default async function Campaigns({ params, searchParams }: { params: { sl
       ))}
       {!campaigns.data?.length && <p className="muted">No campaigns yet.</p>}
 
-      <h2>New campaign</h2>
+      <h2>New campaign with the builder</h2>
+      <form action={startCampaignFromStarter.bind(null, brand.id, params.slug)} className="card stack">
+        <input name="name" placeholder="Campaign name" required />
+        <select name="starter">{Object.entries(STARTERS).map(([k, st]) => <option key={k} value={k}>{st.name} - {st.description}</option>)}</select>
+        <SubmitButton pending="Opening builder…">Design in builder</SubmitButton>
+      </form>
+
+      <h2>New campaign from HTML</h2>
       <form action={createCampaign.bind(null, brand.id, params.slug)} className="card stack">
         <input name="name" placeholder="Campaign name" required />
         <select name="audience"><option value="">All subscribed contacts</option>

@@ -12,7 +12,7 @@ export default async function CampaignReport({ params, searchParams }: { params:
   const db = sessionClient();
   const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
-  const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
+  const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, design, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
   if (!c) notFound();
 
   if (c.status === 'draft' || c.status === 'scheduled') {
@@ -33,6 +33,8 @@ export default async function CampaignReport({ params, searchParams }: { params:
         {searchParams.err && <p className="err">{searchParams.err}</p>}
         {c.error && !searchParams.err && <p className="err">Last attempt: {c.error}</p>}
 
+        <Link href={`/b/${params.slug}/campaigns/${c.id}/design`}><button type="button" className="ghost">{c.design ? 'Edit in builder' : 'Open in builder'}</button></Link>
+        {c.design && <p className="muted small">This email was made in the builder. Editing the HTML below replaces the builder version when you save.</p>}
         <form action={updateCampaign.bind(null, brand.id, params.slug, c.id)} className="card stack">
           <input name="name" defaultValue={c.name} required />
           {!c.resend_of && <select name="audience" defaultValue={aud}><option value="">All subscribed contacts</option>

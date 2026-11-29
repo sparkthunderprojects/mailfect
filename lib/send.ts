@@ -2,6 +2,8 @@ import { Resend } from 'resend';
 import { admin } from './supabase';
 import { merge, withFooter, htmlToText } from './render';
 import { signUnsubscribe, signConfirm } from './tokens';
+import { applyConditions } from './builder';
+import { expandRss } from './rss';
 import { env, optionalEnv } from './env';
 
 export type Brand = {
@@ -10,7 +12,7 @@ export type Brand = {
 };
 export type Contact = {
   id: string; email: string; first_name: string | null; last_name: string | null;
-  status: string; attributes: Record<string, unknown>;
+  status: string; attributes: Record<string, unknown>; tags?: string[];
 };
 
 let _resend: Resend | null = null;
@@ -50,7 +52,7 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
     ...(a.data ?? {}),
   };
   const unsubscribeUrl = `${appUrl()}/unsubscribe/${signUnsubscribe(a.contact.id)}`;
-  let html = merge(a.html, vars);
+  let html = merge(applyConditions(await expandRss(a.html), a.contact.tags), vars);
   if (a.marketing) html = withFooter(html, { unsubscribeUrl, preferencesUrl: `${appUrl()}/preferences/${signUnsubscribe(a.contact.id)}`, address: a.brand.physical_address, brand: a.brand.name });
   const subject = merge(a.subject, vars, false);
 
@@ -92,7 +94,7 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
 // and never touches a contact, so tests cannot affect reports or lists.
 export async function sendTest(a: { brand: Brand; to: string; subject: string; html: string }): Promise<{ ok: boolean; error?: string }> {
   const vars = { first_name: 'Alex', last_name: 'Example', email: a.to, brand: a.brand.name };
-  const html = withFooter(merge(a.html, vars), { unsubscribeUrl: '#', address: a.brand.physical_address, brand: a.brand.name });
+  const html = withFooter(merge(applyConditions(await expandRss(a.html), []), vars), { unsubscribeUrl: '#', address: a.brand.physical_address, brand: a.brand.name });
   const { error } = await resend().emails.send({
     from: `${a.brand.from_name} <${a.brand.from_email}>`, to: a.to,
     subject: `[Test] ${merge(a.subject, vars, false)}`, html, replyTo: a.brand.reply_to ?? undefined,

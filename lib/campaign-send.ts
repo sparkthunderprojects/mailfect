@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { resend, appBase, type Brand, type Contact } from './send';
 import { merge, withFooter, htmlToText } from './render';
 import { signUnsubscribe } from './tokens';
+import { applyConditions } from './builder';
+import { expandRss } from './rss';
 import { resolveSegment, type Rule } from './segments';
 
 type Campaign = {
@@ -59,7 +61,7 @@ export async function audienceFor(db: SupabaseClient, c: Campaign): Promise<Cont
 // one bulk update per 100 emails, which keeps big sends inside Worker request limits.
 export async function deliver(db: SupabaseClient, brand: Brand, c: Campaign, contacts: Contact[], variant: 'a' | 'b' | null) {
   const subjectT = variant === 'b' && c.subject_b?.trim() ? c.subject_b : c.subject;
-  const htmlT = variant === 'b' && c.html_b?.trim() ? c.html_b : c.html;
+  const htmlT = await expandRss(variant === 'b' && c.html_b?.trim() ? c.html_b : c.html);
   const from = `${brand.from_name} <${brand.from_email}>`;
   let sent = 0, failed = 0;
 
@@ -69,7 +71,7 @@ export async function deliver(db: SupabaseClient, brand: Brand, c: Campaign, con
       const vars = { first_name: ct.first_name ?? '', last_name: ct.last_name ?? '', email: ct.email, brand: brand.name, ...ct.attributes };
       const token = signUnsubscribe(ct.id);
       const unsubscribeUrl = `${appBase()}/unsubscribe/${token}`;
-      const html = withFooter(merge(htmlT, vars), { unsubscribeUrl, preferencesUrl: `${appBase()}/preferences/${token}`, address: brand.physical_address, brand: brand.name });
+      const html = withFooter(merge(applyConditions(htmlT, ct.tags), vars), { unsubscribeUrl, preferencesUrl: `${appBase()}/preferences/${token}`, address: brand.physical_address, brand: brand.name });
       return { ct, id: randomUUID(), subject: merge(subjectT, vars, false), html, unsubscribeUrl };
     });
 
