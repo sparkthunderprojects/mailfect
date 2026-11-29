@@ -6,12 +6,13 @@ import { SubmitButton } from '@/components/submit-button';
 import { EmailPreview } from '@/components/email-preview';
 import { LocalTimeField } from '@/components/local-time-field';
 import { linkClicks, clickMapHtml } from '@/lib/reports';
+import { checkSpam } from '@/lib/spam';
 
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : '—');
 
 export default async function CampaignReport({ params, searchParams }: { params: { slug: string; id: string }; searchParams: { saved?: string; err?: string; test?: string } }) {
   const db = sessionClient();
-  const { data: brand } = await db.from('brands').select('id').eq('slug', params.slug).maybeSingle();
+  const { data: brand } = await db.from('brands').select('id, from_email, physical_address').eq('slug', params.slug).maybeSingle();
   if (!brand) notFound();
   const { data: c } = await db.from('campaigns').select('id, name, subject, html, status, sent_at, recipient_count, scheduled_at, subject_b, html_b, ab_test_percent, ab_wait_hours, ab_winner, ab_decide_at, error, design, utm_enabled, list_id, segment_id, resend_of').eq('id', params.id).eq('brand_id', brand.id).maybeSingle();
   if (!c) notFound();
@@ -21,6 +22,12 @@ export default async function CampaignReport({ params, searchParams }: { params:
       db.from('lists').select('id, name').eq('brand_id', brand.id),
       db.from('segments').select('id, name').eq('brand_id', brand.id),
     ]);
+    const [{ count: subscribed }, { count: inList }, { data: prev }] = await Promise.all([
+      db.from('contacts').select('id', { count: 'exact', head: true }).eq('brand_id', brand.id).eq('status', 'subscribed'),
+      c.list_id ? db.from('list_contacts').select('contact_id', { count: 'exact', head: true }).eq('list_id', c.list_id) : Promise.resolve({ count: null }),
+      db.from('campaigns').select('recipient_count').eq('brand_id', brand.id).eq('status', 'sent').order('recipient_count', { ascending: false }).limit(1),
+    ]);
+    const spam = checkSpam({ subject: c.subject, html: c.html, fromEmail: brand.from_email, hasAddress: !!brand.physical_address?.trim(), audience: c.list_id ? inList ?? 0 : subscribed ?? 0, biggestPrevious: prev?.[0]?.recipient_count ?? 0 });
     const aud = c.segment_id ? `segment:${c.segment_id}` : c.list_id ? `list:${c.list_id}` : '';
     return (
       <>
@@ -56,6 +63,13 @@ export default async function CampaignReport({ params, searchParams }: { params:
           <label className="muted small">Send at (your local time). Leave empty to keep as a draft.<LocalTimeField name="scheduled_at" defaultIso={c.scheduled_at} /></label>
           <SubmitButton pending="Saving…">Save</SubmitButton>
         </form>
+
+        <h2>Deliverability check</h2>
+        <div className="card stack" style={{ borderLeft: `4px solid ${spam.label === 'Good' ? 'var(--success)' : spam.label === 'Fair' ? '#d97706' : '#dc2626'}` }}>
+          <strong>{spam.label === 'Good' ? '✅' : spam.label === 'Fair' ? '⚠️' : '❌'} {spam.label} — risk score {spam.score}/100 <span className="muted small">(lower is better; based on the saved version)</span></strong>
+          {spam.issues.map((i, k) => <div key={k} className="small"><b>{i.severity === 'high' ? 'Fix:' : i.severity === 'medium' ? 'Consider:' : 'Minor:'}</b> {i.msg} <span className="muted">→ {i.fix}</span></div>)}
+          {!spam.issues.length && <span className="small muted">No problems found. This is a guide, not a guarantee of inbox placement.</span>}
+        </div>
 
         <h2>Preview</h2>
         <div className="card"><EmailPreview html={c.html} /></div>

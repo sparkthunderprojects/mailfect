@@ -34,5 +34,7 @@ export const ARTICLES: Article[] = [
   { slug: 'deliverability', title: 'Getting your emails into the inbox', summary: 'Sender setup and good habits.', body: [
     'Send from a domain you own with SPF and DKIM set up (in your email provider). Keep your From address consistent.',
     'Only email people who asked. Remove bounces and complaints (Mailfect does this automatically) and stop mailing people who never open.',
-    'Avoid all-capital subjects, lots of exclamation marks and image-only emails.' ] },
+    'Avoid all-capital subjects, lots of exclamation marks and image-only emails.',
+    'Every draft campaign shows a deliverability check with a risk score and what to fix. The Deliverability screen checks your SPF, DKIM and DMARC records and tracks bounce and complaint rates (aim for bounces under 2% and complaints under 0.1%).',
+    'Ramp up gradually on a new domain or after a long pause: start with your most engaged people. A dedicated IP is only worth considering at several thousand emails a day; see the Deliverability screen.' ] },
 ];
