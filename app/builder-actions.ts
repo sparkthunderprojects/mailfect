@@ -6,10 +6,11 @@ import { admin } from '@/lib/supabase';
 import { requireMember } from '@/lib/auth';
 import { renderDesign, type Design, type Kit } from '@/lib/builder';
 import { STARTERS } from '@/lib/starters';
+import { optionalEnv } from '@/lib/env';
 
 async function kitFor(brandId: string): Promise<Kit> {
-  const { data } = await admin().from('brands').select('brand_kit').eq('id', brandId).single();
-  return (data?.brand_kit ?? {}) as Kit;
+  const { data } = await admin().from('brands').select('brand_kit, slug').eq('id', brandId).single();
+  return { ...((data?.brand_kit ?? {}) as Kit), brand_slug: data?.slug, app_url: optionalEnv('NEXT_PUBLIC_APP_URL') ?? '' };
 }
 const cleanDesign = (d: unknown): Design => {
   const blocks = Array.isArray((d as Design)?.blocks) ? (d as Design).blocks.slice(0, 80) : [];
@@ -17,10 +18,16 @@ const cleanDesign = (d: unknown): Design => {
 };
 
 // Saves the design JSON and the email HTML rendered from it, on a campaign or a template.
-export async function saveDesign(brandId: string, target: 'campaign' | 'template', id: string, designIn: unknown, subject: string): Promise<{ ok: boolean; error?: string }> {
+export async function saveDesign(brandId: string, target: 'campaign' | 'template' | 'page', id: string, designIn: unknown, subject: string): Promise<{ ok: boolean; error?: string }> {
   await requireMember(brandId);
   const design = cleanDesign(designIn);
-  const html = renderDesign(design, await kitFor(brandId));
+  const kit = await kitFor(brandId);
+  if (target === 'page') {
+    const title = subject.trim() || 'Untitled page';
+    const { error } = await admin().from('pages').update({ design, title, html: renderDesign(design, kit, { web: true, title }), updated_at: new Date().toISOString() }).eq('id', id).eq('brand_id', brandId);
+    return error ? { ok: false, error: error.message } : { ok: true };
+  }
+  const html = renderDesign(design, kit);
   const table = target === 'campaign' ? 'campaigns' : 'templates';
   const q = admin().from(table).update({ design, html, subject: subject.trim() || 'Subject' }).eq('id', id).eq('brand_id', brandId);
   const { error } = target === 'campaign' ? await q.in('status', ['draft', 'scheduled']) : await q;

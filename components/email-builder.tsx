@@ -3,8 +3,8 @@ import { useMemo, useRef, useState, useTransition } from 'react';
 import { BLOCKS, newBlock, renderDesign, type Block, type BlockType, type Design, type Field, type Kit } from '@/lib/builder';
 import { saveDesign, uploadMedia, type Media } from '@/app/builder-actions';
 
-type Props = { brandId: string; target: 'campaign' | 'template'; id: string; initial: Design; subject: string; kit: Kit; media: Media[]; backHref: string };
-const ORDER: BlockType[] = ['logo', 'heading', 'text', 'image', 'button', 'columns', 'product', 'rss', 'social', 'divider', 'spacer', 'html'];
+type Props = { brandId: string; target: 'campaign' | 'template' | 'page'; id: string; initial: Design; subject: string; kit: Kit; media: Media[]; backHref: string };
+const ORDER: BlockType[] = ['logo', 'heading', 'text', 'image', 'button', 'columns', 'product', 'rss', 'social', 'divider', 'spacer', 'form', 'html'];
 
 export function EmailBuilder({ brandId, target, id, initial, subject: s0, kit, media: m0, backHref }: Props) {
   const [blocks, setBlocks] = useState<Block[]>(initial.blocks);
@@ -45,7 +45,7 @@ export function EmailBuilder({ brandId, target, id, initial, subject: s0, kit, m
     <div>
       <div className="flex flex-wrap items-center gap-2" style={{ marginBottom: 12 }}>
         <a href={backHref} className="muted">← Back</a>
-        <input value={subject} onChange={(e) => { setSubject(e.target.value); setDirty(true); }} placeholder="Subject line" style={{ flex: 1, minWidth: 220 }} />
+        <input value={subject} onChange={(e) => { setSubject(e.target.value); setDirty(true); }} placeholder={target === 'page' ? 'Page title' : 'Subject line'} style={{ flex: 1, minWidth: 220 }} />
         <span className="muted small">{saving ? 'Saving…' : msg || (dirty ? 'Unsaved changes' : '')}</span>
         <button onClick={save} disabled={saving}>Save</button>
       </div>

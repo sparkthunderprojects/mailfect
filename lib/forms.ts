@@ -1,0 +1,56 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { enrollContact } from './journeys';
+import { sendConfirmation, type Brand, type Contact } from './send';
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+export const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+
+// Best-effort per-IP throttle (per server instance). Real abuse protection is the honeypot
+// plus Cloudflare in front; this just stops a trivial loop.
+const hits = new Map<string, number[]>();
+export function throttled(ip: string, max = 12, windowMs = 60_000): boolean {
+  const now = Date.now();
+  const list = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
+  list.push(now); hits.set(ip, list);
+  if (hits.size > 5000) hits.clear();
+  return list.length > max;
+}
+
+type Form = { id: string; brand_id: string; slug: string; list_id: string | null; tag: string | null; success_message: string; redirect_url: string | null; status: string };
+
+// Creates (or finds) the contact behind a form sign-up. Never re-subscribes someone who unsubscribed.
+export async function submitForm(db: SupabaseClient, form: Form, input: { email?: string; first_name?: string; last_name?: string; website?: string }) {
+  if (input.website) return { ok: true as const }; // honeypot: bots fill the hidden field; pretend success
+  const email = (input.email ?? '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 254) return { ok: false as const, error: 'Please enter a valid email address.' };
+  if (form.status !== 'active') return { ok: false as const, error: 'This form is not accepting sign-ups right now.' };
+
+  const { data: brand } = await db.from('brands').select('id, name, from_name, from_email, reply_to, physical_address, double_opt_in').eq('id', form.brand_id).single();
+  if (!brand) return { ok: false as const, error: 'Something went wrong.' };
+  const tag = form.tag ? form.tag.trim().toLowerCase().replace(/[^a-z0-9 _-]/g, '').slice(0, 40) : '';
+
+  let { data: contact } = await db.from('contacts').select('*').eq('brand_id', brand.id).eq('email', email).maybeSingle();
+  let created = false;
+  if (!contact) {
+    const { data: c, error } = await db.from('contacts').insert({
+      brand_id: brand.id, email, source: `form:${form.slug}`, status: brand.double_opt_in ? 'pending' : 'subscribed',
+      first_name: (input.first_name ?? '').trim().slice(0, 80) || null, last_name: (input.last_name ?? '').trim().slice(0, 80) || null,
+      consented_at: brand.double_opt_in ? null : new Date().toISOString(),
+    }).select('*').single();
+    if (error) return { ok: false as const, error: 'Something went wrong. Please try again.' };
+    contact = c; created = true;
+  }
+  const status = (contact as Contact).status;
+  if (['unsubscribed', 'bounced', 'complained'].includes(status)) return { ok: true as const, redirect: form.redirect_url }; // never re-subscribe silently
+
+  if (form.list_id) await db.from('list_contacts').upsert({ list_id: form.list_id, contact_id: contact!.id }, { onConflict: 'list_id,contact_id', ignoreDuplicates: true });
+  if (tag) {
+    await db.rpc('add_tag', { p_ids: [contact!.id], p_tag: tag });
+    if (status === 'subscribed') await enrollContact(db, brand.id, contact!.id, { type: 'tag', value: tag });
+  }
+  if (created) {
+    if (brand.double_opt_in) await sendConfirmation(brand as Brand, contact as Contact);
+    else await enrollContact(db, brand.id, contact!.id, { type: 'signup' });
+  }
+  return { ok: true as const, redirect: form.redirect_url, pending: created && !!brand.double_opt_in };
+}

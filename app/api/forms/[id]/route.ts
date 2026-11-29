@@ -1,0 +1,19 @@
+import { NextResponse } from 'next/server';
+import { admin } from '@/lib/supabase';
+import { submitForm, throttled } from '@/lib/forms';
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type' };
+export const OPTIONS = () => new Response(null, { status: 204, headers: CORS });
+
+// Public endpoint behind every sign-up form. Accepts JSON or a normal HTML form post.
+export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown';
+  if (throttled(ip)) return NextResponse.json({ ok: false, error: 'Too many attempts. Please wait a minute.' }, { status: 429, headers: CORS });
+  const ct = req.headers.get('content-type') ?? '';
+  const body: Record<string, string> = ct.includes('json') ? await req.json().catch(() => ({})) : Object.fromEntries([...(await req.formData()).entries()].map(([k, v]) => [k, String(v)]));
+  const db = admin();
+  const { data: form } = await db.from('forms').select('id, brand_id, slug, list_id, tag, success_message, redirect_url, status').eq('id', params.id).maybeSingle();
+  if (!form) return NextResponse.json({ ok: false, error: 'Form not found.' }, { status: 404, headers: CORS });
+  const r = await submitForm(db, form, body);
+  return NextResponse.json({ ...r, message: r.ok ? ('pending' in r && r.pending ? 'Almost there! Check your email to confirm.' : form.success_message) : undefined }, { status: r.ok ? 200 : 400, headers: CORS });
+}

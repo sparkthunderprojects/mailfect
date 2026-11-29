@@ -2,10 +2,10 @@
 // in the browser and the final email on the server. Output is table-based, inline-styled HTML
 // that survives Gmail/Outlook/Apple Mail.
 
-export type BlockType = 'logo' | 'heading' | 'text' | 'image' | 'button' | 'divider' | 'spacer' | 'columns' | 'product' | 'social' | 'rss' | 'html';
+export type BlockType = 'logo' | 'heading' | 'text' | 'image' | 'button' | 'divider' | 'spacer' | 'columns' | 'product' | 'social' | 'rss' | 'html' | 'form';
 export type Block = { id: string; type: BlockType; p: Record<string, string>; show_tag?: string };
 export type Design = { blocks: Block[]; width?: number };
-export type Kit = { logo_url?: string; primary?: string; text?: string; bg?: string; font?: string; radius?: number };
+export type Kit = { brand_slug?: string; app_url?: string; logo_url?: string; primary?: string; text?: string; bg?: string; font?: string; radius?: number };
 
 export type Field = { key: string; label: string; kind: 'text' | 'textarea' | 'select' | 'image' | 'color' | 'number'; options?: string[]; hint?: string };
 
@@ -41,6 +41,9 @@ export const BLOCKS: Record<BlockType, { label: string; defaults: Record<string,
   rss: { label: 'Blog / RSS feed', defaults: { url: '', count: '3' }, fields: [
     { key: 'url', label: 'Feed URL', kind: 'text', hint: 'Latest posts are pulled in when the email is sent' },
     { key: 'count', label: 'How many posts', kind: 'number' }] },
+  form: { label: 'Sign-up form', defaults: { form: '', height: '320' }, fields: [
+    { key: 'form', label: 'Form slug', kind: 'text', hint: 'The short name of a form from the Forms page' },
+    { key: 'height', label: 'Height (px)', kind: 'number' }] },
   html: { label: 'Custom HTML', defaults: { code: '<p>Custom HTML</p>' }, fields: [{ key: 'code', label: 'HTML', kind: 'textarea' }] },
 };
 
@@ -59,7 +62,7 @@ export function richText(s: string, link: string): string {
     .split(/\n{2,}/).map((p) => p.replace(/\n/g, '<br>')).join('</p><p style="margin:0 0 12px">');
 }
 
-function renderBlock(b: Block, k: Required<Kit> & { logo_url: string }, preview: boolean): string {
+function renderBlock(b: Block, k: Required<Kit> & { logo_url: string }, preview: boolean, web = false): string {
   const p = { ...BLOCKS[b.type].defaults, ...b.p };
   const font = k.font;
   const al = ['left', 'center', 'right'].includes(p.align) ? p.align : 'left';
@@ -110,19 +113,28 @@ function renderBlock(b: Block, k: Required<Kit> & { logo_url: string }, preview:
       if (preview) return `<td style="${pad}"><div style="border:1px dashed #bbb;padding:14px;font:14px ${font};color:#666;text-align:center">Latest ${num(p.count, 3, 1, 10)} posts from<br>${esc(feed)}<br><em>(pulled in when the email is sent)</em></div></td>`;
       return `<td style="${pad}"><!--mf-rss:${encodeURIComponent(feed)}|${num(p.count, 3, 1, 10)}|${k.primary}|${k.text}|${encodeURIComponent(font)}--></td>`;
     }
+    case 'form': {
+      const slug = (p.form ?? '').trim().replace(/[^a-z0-9-]/gi, '');
+      if (!slug || !k.brand_slug) return `<td style="${pad};color:#999;font:13px ${font}" align="center">${preview ? 'Enter a form slug' : ''}</td>`;
+      const src = `${k.app_url}/f/${k.brand_slug}/${slug}`;
+      if (preview) return `<td style="${pad}"><div style="border:1px dashed #bbb;padding:14px;font:14px ${font};color:#666;text-align:center">Sign-up form “${esc(slug)}” appears here on the live page</div></td>`;
+      if (web) return `<td style="${pad}"><iframe src="${esc(src)}" title="Sign up" style="width:100%;height:${num(p.height, 320, 160, 900)}px;border:0"></iframe></td>`;
+      return `<td align="center" style="${pad}"><a href="${esc(src)}" style="display:inline-block;padding:12px 26px;background:${k.primary};color:#fff;font:600 16px ${font};text-decoration:none;border-radius:${k.radius}px">Sign up</a></td>`;
+    }
     case 'html':
       return `<td style="${pad}">${p.code ?? ''}</td>`;
   }
 }
 
-export function renderDesign(design: Design | null | undefined, kit: Kit = {}, opts: { preview?: boolean } = {}): string {
+export function renderDesign(design: Design | null | undefined, kit: Kit = {}, opts: { preview?: boolean; web?: boolean; title?: string } = {}): string {
   const k = {
+    brand_slug: kit.brand_slug ?? '', app_url: (kit.app_url ?? '').replace(/\/$/, ''),
     primary: hex(kit.primary, '#5b5bd6'), text: hex(kit.text, '#1a1a1a'), bg: hex(kit.bg, '#f4f4f5'),
     font: kit.font?.replace(/[^\w ,'-]/g, '') || 'Arial, Helvetica, sans-serif', radius: num(String(kit.radius ?? ''), 6, 0, 30), logo_url: kit.logo_url ?? '',
   };
   const rows = (design?.blocks ?? []).map((b) => {
     if (!BLOCKS[b.type]) return '';
-    let row = `<tr>${renderBlock(b, k, !!opts.preview)}</tr>`;
+    let row = `<tr>${renderBlock(b, k, !!opts.preview, !!opts.web)}</tr>`;
     const tag = b.show_tag ? tagOk(b.show_tag) : '';
     if (tag && tag !== '!') {
       row = opts.preview
@@ -131,7 +143,8 @@ export function renderDesign(design: Design | null | undefined, kit: Kit = {}, o
     }
     return row;
   }).join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media (max-width:620px){.mf-col{display:block!important;width:100%!important}}</style></head><body style="margin:0;padding:0;background:${k.bg}"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${k.bg}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:600px;max-width:100%;background:#ffffff;border-radius:${k.radius}px">${rows}</table></td></tr></table></body></html>`;
+  const w = opts.web ? 720 : 600;
+  return `<!doctype html><html><head><meta charset="utf-8">${opts.title ? `<title>${esc(opts.title)}</title>` : ''}<meta name="viewport" content="width=device-width,initial-scale=1"><style>@media (max-width:620px){.mf-col{display:block!important;width:100%!important}}</style></head><body style="margin:0;padding:0;background:${k.bg}"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${k.bg}"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="${w}" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:${w}px;max-width:100%;background:#ffffff;border-radius:${k.radius}px">${rows}</table></td></tr></table></body></html>`;
 }
 
 // Per-contact dynamic content: keep a block only if the contact has the tag (or lacks it, for "!tag").
