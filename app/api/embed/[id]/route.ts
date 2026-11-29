@@ -16,11 +16,11 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
   const js = `(function(){
 var SRC=${JSON.stringify(src)},KEY='mailfect_seen_${f.id}',DELAY=${Math.max(0, f.popup_delay_seconds) * 1000};
 var s=document.currentScript,mode=(s&&s.getAttribute('data-mode'))||'popup';
-function inline(){var t=document.querySelector('[data-mailfect-form]');if(!t)return;var i=document.createElement('iframe');i.src=SRC;i.title='Sign up';i.style.cssText='width:100%;height:340px;border:0';t.appendChild(i);}
+function inline(){var t=document.querySelector('[data-mailfect-form]');if(!t)return;var i=document.createElement('iframe');i.src=SRC;i.title='Sign up';i.style.cssText='width:100%;height:400px;border:0';t.appendChild(i);}
 function pop(){
  try{if(localStorage.getItem(KEY)>Date.now())return;}catch(e){}
  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2147483647;display:flex;align-items:center;justify-content:center';
- var i=document.createElement('iframe');i.src=SRC+'?popup=1';i.title='Sign up';i.style.cssText='width:min(460px,94vw);height:min(420px,90vh);border:0;border-radius:12px;background:#fff';
+ var i=document.createElement('iframe');i.src=SRC+'?popup=1';i.title='Sign up';i.style.cssText='width:min(460px,94vw);height:min(480px,92vh);border:0;border-radius:12px;background:#fff';
  o.appendChild(i);document.body.appendChild(o);
  function close(){if(o.parentNode)o.parentNode.removeChild(o);try{localStorage.setItem(KEY,Date.now()+86400000);}catch(e){}}
  o.addEventListener('click',function(e){if(e.target===o)close();});

@@ -22,6 +22,7 @@ export async function POST(req: Request) {
   for (const c of decide ?? []) await decideWinner(db, c.id);
   // Data minimisation: sign-ups that never confirmed within 30 days are removed.
   await db.from('contacts').delete().eq('status', 'pending').lt('created_at', new Date(Date.now() - 30 * 864e5).toISOString());
+  await db.from('signup_attempts').delete().lt('created_at', new Date(Date.now() - 864e5).toISOString());
   const journeys = await runJourneys(db);
   return NextResponse.json({ sent_scheduled: due?.length ?? 0, ab_decided: decide?.length ?? 0, journeys });
 }

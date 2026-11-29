@@ -17,6 +17,21 @@ export function throttled(ip: string, max = 12, windowMs = 60_000): boolean {
   return list.length > max;
 }
 
+// Database-backed limits (shared across servers): per visitor, and a cap on confirmation emails per brand per hour.
+const IP_MAX = 6, IP_WINDOW_MIN = 10;
+const HOURLY_CAP = Number(process.env.SIGNUP_HOURLY_CAP) || 60;
+export async function signupBlocked(db: SupabaseClient, brandId: string, ip: string): Promise<string | null> {
+  const key = `ip:${ip}`;
+  await db.from('signup_attempts').insert({ key });
+  const since = new Date(Date.now() - IP_WINDOW_MIN * 60_000).toISOString();
+  const { count } = await db.from('signup_attempts').select('id', { count: 'exact', head: true }).eq('key', key).gte('created_at', since);
+  if ((count ?? 0) > IP_MAX) return 'Too many attempts. Please try again in a few minutes.';
+  const hour = new Date(Date.now() - 3600_000).toISOString();
+  const { count: sent } = await db.from('contacts').select('id', { count: 'exact', head: true }).eq('brand_id', brandId).gte('confirmation_sent_at', hour);
+  if ((sent ?? 0) >= HOURLY_CAP) return 'We are getting a lot of sign-ups right now. Please try again in an hour.';
+  return null;
+}
+
 type Form = { id: string; brand_id: string; slug: string; list_id: string | null; tag: string | null; success_message: string; redirect_url: string | null; status: string; consent_text: string | null; privacy_url: string | null };
 export type Meta = { ip?: string; ua?: string; url?: string; source?: string; consent?: string };
 
