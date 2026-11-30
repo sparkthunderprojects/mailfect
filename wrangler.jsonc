@@ -9,6 +9,7 @@
     "NEXT_PUBLIC_APP_URL": "https://news.knightverge.com",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGYbn2YmQD2Qt5U2"
   },
+  "send_email": [{ "name": "EMAIL" }],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

@@ -6,6 +6,7 @@ import { applyConditions } from './builder';
 import { expandRss } from './rss';
 import { env, optionalEnv } from './env';
 import { kitForBrand, emailCard, button, esc } from './email-brand';
+import { sendViaCloudflare } from './cf-email';
 
 export type Brand = {
   id: string; name: string; from_name: string; from_email: string;
@@ -78,6 +79,18 @@ export async function sendToContact(a: SendArgs): Promise<{ ok: boolean; id?: st
   const headers: Record<string, string> = a.marketing
     ? { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }
     : {};
+
+  // Transactional mail goes through Cloudflare Email Service; if Cloudflare cannot send it
+  // (binding missing, or the brand's domain is not onboarded yet) it falls back to Resend
+  // so nothing is lost. Marketing mail always goes through Resend.
+  if (!a.marketing) {
+    const cf = await sendViaCloudflare({ from, to: a.contact.email, subject, html, text: htmlToText(html), replyTo: a.brand.reply_to ?? undefined });
+    if (cf.ok) {
+      await db.from('messages').update({ status: 'sent', resend_id: cf.id ? `cf_${cf.id}` : null, error: null }).eq('id', msg.id);
+      return { ok: true, id: cf.id };
+    }
+    console.warn('transactional email via Cloudflare failed, falling back to Resend:', cf.error);
+  }
 
   const { data, error } = await resend().emails.send(
     { from, to: a.contact.email, subject, html, text: htmlToText(html), replyTo: a.brand.reply_to ?? undefined, headers },
