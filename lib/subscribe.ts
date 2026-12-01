@@ -25,6 +25,12 @@ export async function upsertSubscriber(db: SupabaseClient, brandId: string, a: {
     if (error) return { ok: false as const, error: error.message };
     contact = c; created = true;
   }
+  if (!created && (contact as Contact).status === 'account') {
+    const { data: up } = await db.from('contacts').update({
+      status: brand.double_opt_in ? 'pending' : 'subscribed', consented_at: brand.double_opt_in ? null : new Date().toISOString(),
+    }).eq('id', (contact as Contact).id).select('*').single();
+    if (up) { contact = up; created = true; }
+  }
   const status = (contact as Contact).status as string;
   if (['unsubscribed', 'bounced', 'complained'].includes(status)) return { ok: true as const, contact_id: contact!.id as string, created: false, status };
 

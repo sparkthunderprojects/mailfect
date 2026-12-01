@@ -61,6 +61,15 @@ export async function submitForm(db: SupabaseClient, form: Form, input: { email?
     if (error) return { ok: false as const, error: 'Something went wrong. Please try again.' };
     contact = c; created = true;
   }
+  // They have a site account but never joined the list: this sign-up is their opt-in.
+  if (!created && (contact as Contact).status === 'account') {
+    const { data: up } = await db.from('contacts').update({
+      status: brand.double_opt_in ? 'pending' : 'subscribed', consented_at: brand.double_opt_in ? null : new Date().toISOString(),
+      consent_ip: meta.ip?.slice(0, 64) ?? null, consent_user_agent: meta.ua?.slice(0, 300) ?? null, consent_url: meta.url?.slice(0, 300) ?? null,
+      consent_text: (meta.consent?.trim() || form.consent_text?.trim() || defaultConsent(brand.name)).slice(0, 600),
+    }).eq('id', (contact as Contact).id).select('*').single();
+    if (up) { contact = up; created = true; }
+  }
   const status = (contact as Contact).status;
   // Still waiting for confirmation: send the email again (at most once every 10 minutes).
   if (!created && status === 'pending') {

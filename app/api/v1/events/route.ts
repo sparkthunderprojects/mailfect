@@ -39,14 +39,17 @@ export async function POST(req: Request) {
   let contact = existing as Contact | null;
   let needsConfirm = false;
   let createdNow = false;
+  // A site account (user.*) is not a newsletter signup: keep the address for transactional
+  // email only. Joining the list is a separate, explicit choice (a form with double opt-in).
+  const accountOnly = event.startsWith('user.');
   if (!contact) {
     createdNow = true;
     const { data: bset } = await db.from('brands').select('double_opt_in').eq('id', brand.id).single();
-    needsConfirm = !!bset?.double_opt_in;
+    needsConfirm = !accountOnly && !!bset?.double_opt_in;
     const { data: created, error } = await db
       .from('contacts')
       .insert({
-        brand_id: brand.id, email, status: needsConfirm ? 'pending' : 'subscribed',
+        brand_id: brand.id, email, status: accountOnly ? 'account' : needsConfirm ? 'pending' : 'subscribed',
         first_name: typeof body.first_name === 'string' ? body.first_name : null,
         last_name: typeof body.last_name === 'string' ? body.last_name : null,
         source: typeof body.source === 'string' ? body.source : event,
@@ -62,7 +65,7 @@ export async function POST(req: Request) {
   }
 
   let journeysJoined = 0;
-  if (contact.status !== 'pending') {
+  if (contact.status !== 'pending' && contact.status !== 'account') {
     if (createdNow) { journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'signup' }); await emit(brand.id, 'contact.subscribed', { email, contact_id: contact.id, source: event }); }
     journeysJoined += await enrollContact(db, brand.id, contact.id, { type: 'event', value: event });
   }
